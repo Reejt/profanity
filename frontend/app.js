@@ -1,6 +1,5 @@
 const MAX_RECORDING_MS = 100000;
 const REQUEST_TIMEOUT_MS = 30000;
-const HEALTH_TIMEOUT_MS = 5000;
 
 class HarmDashboard {
     constructor() {
@@ -19,7 +18,6 @@ class HarmDashboard {
         this.audioSelectionVersion = 0;
         this.bindEvents();
         this.updateCharacterCount();
-        this.checkHealth();
     }
 
     element(id) {
@@ -73,26 +71,6 @@ class HarmDashboard {
     updateCharacterCount() {
         const length = this.element('inputText').value.length;
         this.element('charCount').textContent = `${length.toLocaleString()} / 20,000`;
-    }
-
-    async checkHealth() {
-        const status = this.element('serviceStatus');
-        const controller = new AbortController();
-        const timeout = window.setTimeout(() => controller.abort(), HEALTH_TIMEOUT_MS);
-        try {
-            const response = await fetch('/api/v1/health', { signal: controller.signal });
-            if (!response.ok) throw new Error('Service unavailable');
-            const data = await response.json();
-            const audioReady = Boolean(data.asr && data.asr.available);
-            status.querySelector('span:last-child').textContent = audioReady ? 'Text and audio ready' : 'Text ready · audio unavailable';
-            status.title = data.asr && data.asr.detail ? data.asr.detail : '';
-            status.classList.remove('is-offline');
-        } catch (error) {
-            status.querySelector('span:last-child').textContent = 'Backend unavailable';
-            status.classList.add('is-offline');
-        } finally {
-            window.clearTimeout(timeout);
-        }
     }
 
     setStatus(type, message, isError = false) {

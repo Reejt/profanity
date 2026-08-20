@@ -43,6 +43,11 @@ class ApiTests(unittest.TestCase):
         self.assertIn('data-dashboard="harm-analysis"', markup)
         self.assertIn('id="textForm"', markup)
         self.assertIn('id="audioFile"', markup)
+        self.assertIn('<h1>Harm analysis</h1>', markup)
+        self.assertNotIn('id="serviceStatus"', markup)
+        self.assertNotIn('PCM16 · mono or stereo', markup)
+        self.assertNotIn('class="privacy-note"', markup)
+        self.assertNotIn('<footer', markup)
 
         script = self.client.get("/app.js")
         self.assertEqual(script.status_code, 200)

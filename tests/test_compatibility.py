@@ -6,6 +6,7 @@ import wave
 import detect_abuse
 from backend.app import create_app
 from backend.asr import FakeASR, TranscriptSegment
+from backend.semantic import SemanticPrediction, SemanticReadiness
 
 
 def wav_bytes():
@@ -19,6 +20,22 @@ def wav_bytes():
 
 
 class CompatibilityTests(unittest.TestCase):
+    def test_legacy_blank_text_stays_clean_with_positive_semantic_provider(self):
+        class AlwaysPositiveSemantic:
+            name = "semantic"
+            def readiness(self):
+                return SemanticReadiness(True, "ready", model_version="test/v1", threshold=0.0)
+            def predict(self, text):
+                return SemanticPrediction(True, 1.0, True, ({"ngram": "   ", "weight": 1.0, "contribution": 1.0},))
+
+        client = create_app(semantic=AlwaysPositiveSemantic()).test_client()
+
+        for body in ({}, {"text": ""}, {"text": "   "}):
+            with self.subTest(body=body):
+                response = client.post("/api/detect", json=body)
+                self.assertEqual(response.status_code, 200)
+                self.assertFalse(response.get_json()["abusive"])
+                self.assertEqual(response.get_json()["analysis"]["incidents"], [])
     def test_legacy_detect_retains_frontend_and_python_result_keys(self):
         response = create_app().test_client().post("/api/detect", json={"text": "You are useless"})
         self.assertEqual(response.status_code, 200)

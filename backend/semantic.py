@@ -10,8 +10,10 @@ from __future__ import annotations
 
 import csv
 from dataclasses import dataclass
+from heapq import nlargest
 from pathlib import Path
 from threading import Lock
+from tempfile import NamedTemporaryFile
 from typing import Any, Dict, Mapping, Optional, Protocol
 
 
@@ -86,6 +88,7 @@ class SemanticClassifier:
         self._feature_names: Optional[Any] = None
         self._abusive_index: Optional[int] = None
         self._load_attempted = False
+        self._last_failed_signature: Optional[tuple[int, int, int]] = None
         self._load_lock = Lock()
 
     @property
@@ -131,11 +134,17 @@ class SemanticClassifier:
         )
 
     def _load(self) -> bool:
-        if self._load_attempted:
-            return self._artifact is not None
+        if self._artifact is not None:
+            return True
+        signature = self._artifact_signature()
+        if self._load_attempted and signature == self._last_failed_signature:
+            return False
         with self._load_lock:
-            if self._load_attempted:
-                return self._artifact is not None
+            if self._artifact is not None:
+                return True
+            signature = self._artifact_signature()
+            if self._load_attempted and signature == self._last_failed_signature:
+                return False
             try:
                 import joblib
 
@@ -144,13 +153,22 @@ class SemanticClassifier:
                 self._artifact = artifact
                 self._feature_names = artifact["vectorizer"].get_feature_names_out()
                 self._abusive_index = list(artifact["classifier"].classes_).index(1)
+                self._last_failed_signature = None
             except Exception:
                 self._artifact = None
                 self._feature_names = None
                 self._abusive_index = None
+                self._last_failed_signature = signature
             finally:
                 self._load_attempted = True
         return self._artifact is not None
+
+    def _artifact_signature(self) -> Optional[tuple[int, int, int]]:
+        try:
+            stat = self.artifact_path.stat()
+        except OSError:
+            return None
+        return stat.st_ino, stat.st_size, stat.st_mtime_ns
 
     @staticmethod
     def _validate_artifact(artifact: object) -> None:
@@ -174,14 +192,14 @@ class SemanticClassifier:
     def _evidence(names: Any, classifier: Any, features: Any, abusive_index: int) -> tuple[Mapping[str, Any], ...]:
         coefficients = classifier.coef_[abusive_index if len(classifier.coef_) > 1 else 0]
         row = features.getrow(0)
-        ranked = sorted(
+        ranked = nlargest(
+            5,
             (
                 (int(index), float(coefficients[index]), float(value * coefficients[index]))
                 for index, value in zip(row.indices, row.data)
             ),
             key=lambda item: (abs(item[2]), item[2], str(names[item[0]])),
-            reverse=True,
-        )[:5]
+        )
         return tuple(
             {
                 "ngram": str(names[index]),
@@ -270,7 +288,13 @@ def train_semantic_model(
     }
     destination = Path(artifact_path)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    temporary = destination.with_name(destination.name + ".tmp")
+    with NamedTemporaryFile(
+        prefix=f".{destination.name}.",
+        suffix=".tmp",
+        dir=destination.parent,
+        delete=False,
+    ) as temporary_file:
+        temporary = Path(temporary_file.name)
     try:
         joblib.dump(artifact, temporary)
         temporary.replace(destination)
@@ -303,8 +327,12 @@ def _read_dataset(dataset_path: Path) -> tuple[list[str], list[int]]:
     labels: list[int] = []
     seen: dict[str, int] = {}
     for row in rows:
-        text = row.get("text", "").strip()
-        raw_label = row.get("label", "").strip()
+        raw_text = row.get("text")
+        raw_label = row.get("label")
+        if not isinstance(raw_text, str) or not isinstance(raw_label, str):
+            raise SemanticTrainingError("dataset contains an empty text or invalid label")
+        text = raw_text.strip()
+        raw_label = raw_label.strip()
         if not text or raw_label not in {"0", "1"}:
             raise SemanticTrainingError("dataset contains an empty text or invalid label")
         label = int(raw_label)

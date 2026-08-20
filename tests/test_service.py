@@ -64,7 +64,43 @@ class FakeSemanticClassifier:
         )
 
 
+class RaisingSemanticClassifier:
+    name = "semantic"
+
+    def readiness(self):
+        raise RuntimeError("private readiness failure")
+
+    def predict(self, text):
+        raise RuntimeError("private inference failure")
+
+
 class ServiceTests(unittest.TestCase):
+    def test_semantic_exceptions_fall_back_to_rules_for_text_and_audio(self):
+        text_service = HarmAnalysisService(semantic=RaisingSemanticClassifier())
+        audio_service = HarmAnalysisService(
+            asr=FakeASR((TranscriptSegment(100, 300, "You are useless", 0.8),)),
+            semantic=RaisingSemanticClassifier(),
+        )
+
+        text = text_service.analyze_text("You are useless")
+        audio = audio_service.analyze_audio(wav_bytes())
+
+        for payload in (text, audio):
+            self.assertEqual(payload["summary"]["primary_category"], "demeaning_insult")
+            self.assertEqual(payload["incidents"][0]["signals"][0]["kind"], "lexicon")
+            self.assertTrue(any("semantic model unavailable" in warning.lower() for warning in payload["warnings"]))
+            self.assertNotIn("private", str(payload).lower())
+
+    def test_semantic_insertion_preserves_serialized_incident_cap(self):
+        service = HarmAnalysisService(semantic=FakeSemanticClassifier())
+
+        payload = service.analyze_text("fuck " * MAX_INCIDENTS)
+
+        self.assertEqual(len(payload["incidents"]), MAX_INCIDENTS)
+        self.assertEqual(payload["incidents"][0]["signals"][0]["kind"], "semantic")
+        self.assertEqual(payload["summary"]["incident_count"], MAX_INCIDENTS + 1)
+        self.assertTrue(any("truncated" in warning.lower() for warning in payload["warnings"]))
+
     def test_semantic_signal_creates_moderate_incident_when_rules_have_no_harm(self):
         service = HarmAnalysisService(semantic=FakeSemanticClassifier())
 

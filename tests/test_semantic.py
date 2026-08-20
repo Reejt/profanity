@@ -3,16 +3,22 @@
 from __future__ import annotations
 
 import csv
+import io
 from pathlib import Path
+import struct
+import wave
 
 import pytest
 
 from backend.semantic import (
     ARTIFACT_VERSION,
+    DEFAULT_THRESHOLD,
     SemanticClassifier,
     SemanticTrainingError,
     train_semantic_model,
 )
+from backend.app import create_app
+from backend.asr import FakeASR, TranscriptSegment
 from backend.service import HarmAnalysisService
 
 
@@ -33,6 +39,16 @@ def _payload(value: object) -> dict[str, object]:
         return to_dict()
     assert isinstance(value, dict)
     return value
+
+
+def _wav_bytes() -> bytes:
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as output:
+        output.setnchannels(1)
+        output.setsampwidth(2)
+        output.setframerate(16000)
+        output.writeframes(struct.pack("<4000h", *([1000, -1000] * 2000)))
+    return buffer.getvalue()
 
 
 def _trained_classifier(tmp_path: Path) -> SemanticClassifier:
@@ -119,12 +135,43 @@ def test_trained_model_flows_through_real_service_without_promoting_benign_profa
     assert benign["summary"]["score"] == 20
 
 
+def test_default_threshold_artifact_flows_through_configured_text_and_audio_api(tmp_path: Path):
+    artifact = tmp_path / "semantic-model.joblib"
+    train_semantic_model(FIXTURE, artifact, threshold=DEFAULT_THRESHOLD, random_state=42)
+    harmful = "Nobody wants to hear anything you say"
+    benign = "I really enjoyed working with you today"
+    fixture_text = FIXTURE.read_text(encoding="utf-8").casefold()
+    assert harmful.casefold() not in fixture_text
+    assert benign.casefold() not in fixture_text
+
+    app = create_app(
+        {"SEMANTIC_MODEL_PATH": str(artifact)},
+        asr=FakeASR((TranscriptSegment(0, 250, harmful, 0.9),)),
+    )
+    client = app.test_client()
+
+    health = client.get("/api/v1/health").get_json()
+    harmful_text = client.post("/api/v1/analyze-text", json={"text": harmful}).get_json()
+    benign_text = client.post("/api/v1/analyze-text", json={"text": benign}).get_json()
+    audio = client.post(
+        "/api/v1/analyze-audio",
+        data={"audio": (io.BytesIO(_wav_bytes()), "voice.wav")},
+    ).get_json()
+
+    assert health["semantic"]["threshold"] == DEFAULT_THRESHOLD
+    assert harmful_text["summary"]["primary_category"] == "demeaning_insult"
+    assert benign_text["summary"]["score"] == 0
+    assert audio["incidents"][0]["signals"][0]["kind"] == "semantic"
+    assert audio["incidents"][0]["segment_index"] == 0
+
+
 @pytest.mark.parametrize(
     "contents",
     [
         "utterance,label\nhello,0\nbye,1\n",
         "text,label\n,0\nvalid,1\n",
         "text,label\nhello,clean\nbye,1\n",
+        "text,label\nhello\nbye,1\n",
     ],
 )
 def test_training_rejects_malformed_datasets(tmp_path: Path, contents: str):
@@ -179,3 +226,14 @@ def test_artifact_version_mismatch_is_reported_as_unavailable_without_internal_d
     detail = _payload(classifier.readiness())["detail"]
     assert "semantic-harm/v0" not in detail
     assert "traceback" not in detail.lower()
+
+
+def test_classifier_recovers_when_artifact_appears_after_failed_readiness(tmp_path: Path):
+    artifact = tmp_path / "semantic-model.joblib"
+    classifier = SemanticClassifier(artifact)
+
+    assert _payload(classifier.readiness())["available"] is False
+    train_semantic_model(FIXTURE, artifact, threshold=DEFAULT_THRESHOLD, random_state=19)
+
+    assert _payload(classifier.readiness())["available"] is True
+    assert _payload(classifier.predict("Nobody wants to hear anything you say"))["abusive"] is True

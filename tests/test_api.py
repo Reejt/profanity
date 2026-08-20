@@ -41,6 +41,23 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(data["summary"]["abusive"], True)
         self.assertIn("analysis_id", data)
 
+    def test_semantic_readiness_failure_keeps_health_generic_and_available(self):
+        class BrokenSemantic:
+            name = "semantic"
+            def readiness(self):
+                raise RuntimeError("private readiness failure")
+            def predict(self, text):
+                raise AssertionError("not used")
+
+        response = create_app(asr=FakeASR(), semantic=BrokenSemantic()).test_client().get("/api/v1/health")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["semantic"], {
+            "provider": "semantic",
+            "available": False,
+            "detail": "The local semantic model is unavailable.",
+        })
+
     def test_configured_semantic_model_is_lazy_and_reaches_text_and_audio(self):
         class ConfiguredSemantic:
             name = "semantic"

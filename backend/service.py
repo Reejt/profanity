@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from .asr import ASRError, ASRProvider, create_asr_provider
 from .audio import AudioValidationError, ProsodyEvidence, decode_wav, segment_prosody
-from .config import API_VERSION, CATEGORY_SCORES, HARM_THRESHOLD, MAX_TEXT_CHARACTERS, POLICY_VERSION, action_for_score, band_for_score, clamp_score
+from .config import API_VERSION, CATEGORY_SCORES, HARM_THRESHOLD, MAX_INCIDENTS, MAX_TEXT_CHARACTERS, POLICY_VERSION, action_for_score, band_for_score, clamp_score
 from .contracts import Incident, Signal, Summary
 from .rules import analyze_text as analyze_rules_text
 from .semantic import SemanticClassifier, SemanticProvider
@@ -95,10 +95,10 @@ class HarmAnalysisService:
                 f"Text must not exceed {MAX_TEXT_CHARACTERS} characters.",
                 413,
             )
-        return self._analyze_text(text)
+        return self._analyze_text(text, use_semantic=bool(text.strip()))
 
-    def _analyze_text(self, text: str) -> dict[str, Any]:
-        summary, raw_incidents, analysis_warnings = self._analyze_segment(text)
+    def _analyze_text(self, text: str, *, use_semantic: bool = True) -> dict[str, Any]:
+        summary, raw_incidents, analysis_warnings = self._analyze_segment(text, use_semantic=use_semantic)
         transcript = ({"start_ms": None, "end_ms": None, "text": text, "confidence": None},)
         incidents = tuple(self._incident_payload(incident, None, None, None) for incident in raw_incidents)
         return self._response(
@@ -185,11 +185,13 @@ class HarmAnalysisService:
                     self._semantic = self._semantic_factory()
         return self._semantic
 
-    def _analyze_segment(self, text: str) -> tuple[dict[str, Any], list[dict[str, Any]], tuple[str, ...]]:
+    def _analyze_segment(self, text: str, *, use_semantic: bool = True) -> tuple[dict[str, Any], list[dict[str, Any]], tuple[str, ...]]:
         analysis = analyze_rules_text(text)
         summary = analysis.summary.to_dict()
         incidents = [incident.to_dict() for incident in analysis.incidents]
         warnings = list(analysis.warnings)
+        if not use_semantic:
+            return summary, incidents, tuple(warnings)
         try:
             prediction = self._get_semantic().predict(text).to_dict()
         except Exception:
@@ -226,6 +228,9 @@ class HarmAnalysisService:
                 abusive=True,
                 incident_count=int(summary["incident_count"]) + 1,
             ).to_dict()
+        if len(incidents) > MAX_INCIDENTS:
+            del incidents[MAX_INCIDENTS:]
+            warnings.append(f"Incident output was truncated to {MAX_INCIDENTS} matches.")
         warnings.append("Semantic probability is supporting evidence and is not the policy harm score.")
         return summary, incidents, tuple(warnings)
 

@@ -1,9 +1,12 @@
 const MAX_RECORDING_MS = 100000;
+const REQUEST_TIMEOUT_MS = 30000;
+const HEALTH_TIMEOUT_MS = 5000;
 
 class HarmDashboard {
     constructor() {
         this.selectedAudio = null;
         this.isRecording = false;
+        this.isStartingRecording = false;
         this.audioContext = null;
         this.mediaStream = null;
         this.audioSource = null;
@@ -13,6 +16,7 @@ class HarmDashboard {
         this.recordStartedAt = 0;
         this.recordTimer = null;
         this.audioLoading = false;
+        this.audioSelectionVersion = 0;
         this.bindEvents();
         this.updateCharacterCount();
         this.checkHealth();
@@ -73,8 +77,10 @@ class HarmDashboard {
 
     async checkHealth() {
         const status = this.element('serviceStatus');
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), HEALTH_TIMEOUT_MS);
         try {
-            const response = await fetch('/api/v1/health');
+            const response = await fetch('/api/v1/health', { signal: controller.signal });
             if (!response.ok) throw new Error('Service unavailable');
             const data = await response.json();
             const audioReady = Boolean(data.asr && data.asr.available);
@@ -84,6 +90,8 @@ class HarmDashboard {
         } catch (error) {
             status.querySelector('span:last-child').textContent = 'Backend unavailable';
             status.classList.add('is-offline');
+        } finally {
+            window.clearTimeout(timeout);
         }
     }
 
@@ -105,17 +113,26 @@ class HarmDashboard {
     }
 
     async request(url, options) {
-        const response = await fetch(url, options);
-        let payload;
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
         try {
-            payload = await response.json();
+            const response = await fetch(url, { ...options, signal: controller.signal });
+            let payload;
+            try {
+                payload = await response.json();
+            } catch (error) {
+                throw new Error('The backend returned an unreadable response.');
+            }
+            if (!response.ok) {
+                throw new Error(payload.error?.message || 'The analysis could not be completed.');
+            }
+            return payload;
         } catch (error) {
-            throw new Error('The backend returned an unreadable response.');
+            if (error.name === 'AbortError') throw new Error('The analysis timed out. Please try again.');
+            throw error;
+        } finally {
+            window.clearTimeout(timeout);
         }
-        if (!response.ok) {
-            throw new Error(payload.error?.message || 'The analysis could not be completed.');
-        }
-        return payload;
     }
 
     async analyzeText(event) {
@@ -154,6 +171,7 @@ class HarmDashboard {
             return;
         }
         this.selectedAudio = file;
+        this.audioSelectionVersion += 1;
         this.element('selectedFileName').textContent = file.name || 'microphone-recording.wav';
         this.element('selectedFileMeta').textContent = this.formatBytes(file.size);
         this.element('selectedFile').hidden = false;
@@ -163,6 +181,7 @@ class HarmDashboard {
 
     clearAudio() {
         this.selectedAudio = null;
+        this.audioSelectionVersion += 1;
         this.element('audioFile').value = '';
         this.element('selectedFile').hidden = true;
         this.syncAudioControls();
@@ -171,16 +190,20 @@ class HarmDashboard {
 
     async analyzeAudio() {
         if (!this.selectedAudio) return;
+        const audio = this.selectedAudio;
+        const selectionVersion = this.audioSelectionVersion;
         this.audioLoading = true;
         this.setLoading('analyzeAudioButton', true);
         this.setStatus('audio', 'Validating, transcribing, and analyzing audio…');
         try {
             const formData = new FormData();
-            formData.append('audio', this.selectedAudio, this.selectedAudio.name || 'microphone-recording.wav');
+            formData.append('audio', audio, audio.name || 'microphone-recording.wav');
             const result = await this.request('/api/v1/analyze-audio', { method: 'POST', body: formData });
+            if (selectionVersion !== this.audioSelectionVersion) return;
             this.renderResult(result);
             this.setStatus('audio', 'Audio analysis complete.');
         } catch (error) {
+            if (selectionVersion !== this.audioSelectionVersion) return;
             this.setStatus('audio', error.message, true);
             this.showToast(error.message);
         } finally {
@@ -191,6 +214,7 @@ class HarmDashboard {
     }
 
     async toggleRecording() {
+        if (this.isStartingRecording) return;
         if (this.isRecording) {
             await this.stopRecording();
         } else {
@@ -203,14 +227,21 @@ class HarmDashboard {
             this.setStatus('audio', 'Microphone recording is not supported in this browser.', true);
             return;
         }
+        this.isStartingRecording = true;
+        this.element('recordButton').disabled = true;
         try {
             this.mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            this.audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 });
             this.audioSource = this.audioContext.createMediaStreamSource(this.mediaStream);
             this.audioProcessor = this.audioContext.createScriptProcessor(4096, 1, 1);
             this.audioMuteNode = this.audioContext.createGain();
             this.audioMuteNode.gain.value = 0;
             this.recordedChunks = [];
+            this.mediaStream.getTracks().forEach((track) => {
+                track.onended = () => {
+                    if (this.isRecording) this.stopRecording();
+                };
+            });
 
             this.audioProcessor.onaudioprocess = (event) => {
                 if (!this.isRecording) return;
@@ -240,6 +271,9 @@ class HarmDashboard {
         } catch (error) {
             this.setStatus('audio', 'Microphone permission was denied or no microphone is available.', true);
             this.cleanupRecording();
+        } finally {
+            this.isStartingRecording = false;
+            this.element('recordButton').disabled = false;
         }
     }
 
@@ -258,10 +292,13 @@ class HarmDashboard {
         this.cleanupRecording();
 
         if (elapsed < 250 || !chunks.length) {
+            this.recordedChunks = [];
             this.setStatus('audio', 'Record at least a quarter of a second before stopping.', true);
             return;
         }
-        const blob = this.encodeWav(chunks, sampleRate);
+        const outputRate = Math.min(sampleRate, 48000);
+        const outputChunks = this.resampleChunks(chunks, sampleRate, outputRate);
+        const blob = this.encodeWav(outputChunks, outputRate);
         this.recordedChunks = [];
         const file = new File([blob], `microphone-${new Date().toISOString().replace(/[:.]/g, '-')}.wav`, { type: 'audio/wav' });
         this.selectAudio(file);
@@ -276,7 +313,10 @@ class HarmDashboard {
         }
         if (this.audioSource) this.audioSource.disconnect();
         if (this.audioMuteNode) this.audioMuteNode.disconnect();
-        if (this.mediaStream) this.mediaStream.getTracks().forEach((track) => track.stop());
+        if (this.mediaStream) this.mediaStream.getTracks().forEach((track) => {
+            track.onended = null;
+            track.stop();
+        });
         if (this.audioContext && this.audioContext.state !== 'closed') this.audioContext.close().catch(() => {});
         this.element('recordButton').textContent = 'Start recording';
         this.element('recordButton').classList.remove('is-recording');
@@ -316,6 +356,27 @@ class HarmDashboard {
             offset += 2;
         }));
         return new Blob([view], { type: 'audio/wav' });
+    }
+
+    resampleChunks(chunks, sourceRate, targetRate) {
+        if (sourceRate <= targetRate) return chunks;
+        const totalSamples = chunks.reduce((total, chunk) => total + chunk.length, 0);
+        const source = new Float32Array(totalSamples);
+        let sourceOffset = 0;
+        chunks.forEach((chunk) => {
+            source.set(chunk, sourceOffset);
+            sourceOffset += chunk.length;
+        });
+        const output = new Float32Array(Math.floor(totalSamples * targetRate / sourceRate));
+        const ratio = sourceRate / targetRate;
+        for (let index = 0; index < output.length; index += 1) {
+            const position = index * ratio;
+            const left = Math.floor(position);
+            const right = Math.min(left + 1, source.length - 1);
+            const mix = position - left;
+            output[index] = source[left] * (1 - mix) + source[right] * mix;
+        }
+        return [output];
     }
 
     renderResult(result) {
@@ -430,9 +491,9 @@ class HarmDashboard {
 
     formatTime(milliseconds) {
         if (milliseconds == null) return 'Untimed';
-        const totalSeconds = Math.max(0, Number(milliseconds)) / 1000;
-        const minutes = Math.floor(totalSeconds / 60);
-        const seconds = (totalSeconds % 60).toFixed(1).padStart(4, '0');
+        const totalTenths = Math.round(Math.max(0, Number(milliseconds)) / 100);
+        const minutes = Math.floor(totalTenths / 600);
+        const seconds = ((totalTenths % 600) / 10).toFixed(1).padStart(4, '0');
         return `${minutes}:${seconds}`;
     }
 

@@ -1,3 +1,4 @@
 Flask>=2.3,<4
 PocketSphinx>=5,<6
+-r requirements-ml.txt
 -r requirements-whisper.txt

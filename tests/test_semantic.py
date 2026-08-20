@@ -1,0 +1,152 @@
+"""Contract tests for the optional local semantic-harm classifier."""
+
+from __future__ import annotations
+
+import csv
+from pathlib import Path
+
+import pytest
+
+from backend.semantic import (
+    ARTIFACT_VERSION,
+    SemanticClassifier,
+    SemanticTrainingError,
+    train_semantic_model,
+)
+
+
+FIXTURE = Path(__file__).parents[1] / "backend" / "data" / "semantic_demo.csv"
+
+
+def _write_dataset(path: Path, rows: list[tuple[str, object]]) -> None:
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(("text", "label"))
+        writer.writerows(rows)
+
+
+def _payload(value: object) -> dict[str, object]:
+    """Keep the contract usable with dataclass-style response objects."""
+    to_dict = getattr(value, "to_dict", None)
+    if callable(to_dict):
+        return to_dict()
+    assert isinstance(value, dict)
+    return value
+
+
+def _trained_classifier(tmp_path: Path) -> SemanticClassifier:
+    artifact = tmp_path / "semantic-model.joblib"
+    report = train_semantic_model(FIXTURE, artifact, test_size=0.25, random_state=19)
+    assert report["artifact_version"] == ARTIFACT_VERSION
+    assert report["threshold"] == 0.5
+    assert report["train_rows"] + report["holdout_rows"] == 80
+    assert report["holdout_rows"] > 0
+    return SemanticClassifier(artifact, threshold=0.5)
+
+
+def test_training_creates_versioned_character_ngram_artifact_with_stratified_holdout(tmp_path: Path):
+    classifier = _trained_classifier(tmp_path)
+
+    readiness = _payload(classifier.readiness())
+
+    assert readiness["available"] is True
+    assert readiness["detail"] == "ready"
+    assert readiness["provider"] == "semantic"
+    assert readiness["model_version"] == ARTIFACT_VERSION
+    assert readiness["threshold"] == 0.5
+
+
+def test_prediction_returns_probability_threshold_decision_and_weighted_ngram_evidence(tmp_path: Path):
+    classifier = _trained_classifier(tmp_path)
+
+    harmful = _payload(classifier.predict("Tu bilkul useless hai aur sabko hurt karta hai"))
+    benign = _payload(classifier.predict("This is fucking amazing"))
+
+    assert harmful["available"] is True
+    assert harmful["abusive"] is True
+    assert 0.0 <= harmful["abusive_probability"] <= 1.0
+    assert harmful["abusive_probability"] > benign["abusive_probability"]
+    assert benign["abusive"] is False
+    assert benign["evidence"]
+    assert all(
+        set(item) == {"ngram", "weight", "contribution"}
+        and 3 <= len(item["ngram"]) <= 5
+        and isinstance(item["weight"], float)
+        and isinstance(item["contribution"], float)
+        for item in harmful["evidence"]
+    )
+
+
+def test_inference_is_deterministic_and_threshold_is_applied_to_the_probability(tmp_path: Path):
+    classifier = _trained_classifier(tmp_path)
+    text = "You are useless and nobody wants you"
+
+    first = _payload(classifier.predict(text))
+    second = _payload(classifier.predict(text))
+    strict = _payload(SemanticClassifier(tmp_path / "semantic-model.joblib", threshold=0.999).predict(text))
+
+    assert first == second
+    assert first["abusive"] == (first["abusive_probability"] >= 0.5)
+    assert strict["abusive"] == (strict["abusive_probability"] >= 0.999)
+
+
+@pytest.mark.parametrize(
+    "contents",
+    [
+        "utterance,label\nhello,0\nbye,1\n",
+        "text,label\n,0\nvalid,1\n",
+        "text,label\nhello,clean\nbye,1\n",
+    ],
+)
+def test_training_rejects_malformed_datasets(tmp_path: Path, contents: str):
+    dataset = tmp_path / "malformed.csv"
+    dataset.write_text(contents, encoding="utf-8")
+
+    with pytest.raises(SemanticTrainingError, match="dataset"):
+        train_semantic_model(dataset, tmp_path / "model.joblib")
+
+
+def test_training_rejects_one_class_and_conflicting_duplicate_examples(tmp_path: Path):
+    one_class = tmp_path / "one-class.csv"
+    _write_dataset(one_class, [("safe message", 0), ("another safe message", 0)])
+    with pytest.raises(SemanticTrainingError, match="both classes"):
+        train_semantic_model(one_class, tmp_path / "one-class.joblib")
+
+    conflict = tmp_path / "conflict.csv"
+    _write_dataset(conflict, [("same message", 0), ("same message", 1)])
+    with pytest.raises(SemanticTrainingError, match="conflicting duplicate"):
+        train_semantic_model(conflict, tmp_path / "conflict.joblib")
+
+
+@pytest.mark.parametrize("contents", [b"not a joblib artifact", b""]) 
+def test_missing_corrupt_or_incompatible_artifacts_are_unavailable_without_exception_leakage(tmp_path: Path, contents: bytes):
+    artifact = tmp_path / "semantic-model.joblib"
+    if contents:
+        artifact.write_bytes(contents)
+
+    result = _payload(SemanticClassifier(artifact).predict("You are worthless"))
+
+    assert result["available"] is False
+    assert result["abusive_probability"] is None
+    assert result["abusive"] is None
+    assert result["evidence"] == []
+    assert result["provider"] == "semantic"
+    assert "joblib" not in _payload(SemanticClassifier(artifact).readiness())["detail"].lower()
+
+
+def test_artifact_version_mismatch_is_reported_as_unavailable_without_internal_details(tmp_path: Path):
+    artifact = tmp_path / "semantic-model.joblib"
+    train_semantic_model(FIXTURE, artifact, random_state=19)
+
+    # A version-tagged artifact must be rejected when its schema is not the one this runtime supports.
+    import joblib
+
+    payload = joblib.load(artifact)
+    payload["artifact_version"] = "semantic-harm/v0"
+    joblib.dump(payload, artifact)
+
+    classifier = SemanticClassifier(artifact)
+    assert _payload(classifier.predict("You are worthless"))["available"] is False
+    detail = _payload(classifier.readiness())["detail"]
+    assert "semantic-harm/v0" not in detail
+    assert "traceback" not in detail.lower()

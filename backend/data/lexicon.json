@@ -1,0 +1,11 @@
+{
+  "version": "2026.1",
+  "categories": {
+    "profanity": {
+      "terms": ["fuck", "fucking", "shit", "damn", "bhenchod", "madarchod"]
+    },
+    "demeaning_insult": {
+      "terms": ["idiot", "useless", "stupid", "loser", "chutiya", "gandu"]
+    }
+  }
+}

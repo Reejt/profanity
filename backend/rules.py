@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from dataclasses import dataclass
 from functools import lru_cache
 import json
@@ -12,6 +13,8 @@ from typing import Iterable, Mapping, Sequence
 from .config import (
     CATEGORY_SCORES,
     HARM_THRESHOLD,
+    MAX_INCIDENTS,
+    MAX_TEXT_CHARACTERS,
     POLICY_VERSION,
     action_for_score,
     band_for_score,
@@ -23,6 +26,7 @@ from .normalization import NormalizedText, normalize_text
 
 _DATA_PATH = Path(__file__).with_name("data") / "lexicon.json"
 _TARGET_PATTERN = re.compile(r"\b(?:you|u|tu|tum|aap|tujhe|tera|teri|tumhara)\b")
+_CLAUSE_BOUNDARY_PATTERN = re.compile(r"[.!?;:,\n]")
 _CONTEXT_RULES = (
     ("self_harm_encouragement", "self_harm.nobody_would_miss_you", r"\bnobody would miss you if you were gone\b"),
     ("self_harm_encouragement", "self_harm.kill_yourself", r"\bkill yourself\b"),
@@ -42,6 +46,23 @@ class _RuleMatch:
     kind: str
     start: int
     end: int
+
+
+@dataclass(frozen=True)
+class _Clause:
+    start: int
+    end: int
+    has_target: bool
+
+
+@dataclass(frozen=True)
+class _ClauseTargets:
+    clauses: tuple[_Clause, ...]
+    ends: tuple[int, ...]
+
+    def has_target_at(self, index: int) -> bool:
+        clause_index = bisect_right(self.ends, index)
+        return self.clauses[clause_index].has_target if clause_index < len(self.clauses) else False
 
 
 @lru_cache(maxsize=1)
@@ -65,24 +86,24 @@ def _word_pattern(term: str) -> re.Pattern[str]:
     return re.compile(r"(?<![a-z0-9])" + re.escape(term) + r"(?![a-z0-9])")
 
 
-def _sentence_bounds(text: str, index: int) -> tuple[int, int]:
-    start = max(text.rfind(mark, 0, index) for mark in ".!?;\n") + 1
-    endings = [text.find(mark, index) for mark in ".!?;\n"]
-    valid_endings = [ending for ending in endings if ending >= 0]
-    return start, min(valid_endings) if valid_endings else len(text)
+def _clause_spans(text: str) -> _ClauseTargets:
+    """Split on sentence and clause punctuation, and scan each clause for targets once."""
+    clauses: list[_Clause] = []
+    start = 0
+    for boundary in _CLAUSE_BOUNDARY_PATTERN.finditer(text):
+        end = boundary.start()
+        clauses.append(_Clause(start, end, bool(_TARGET_PATTERN.search(text[start:end]))))
+        start = boundary.end()
+    clauses.append(_Clause(start, len(text), bool(_TARGET_PATTERN.search(text[start:]))))
+    return _ClauseTargets(tuple(clauses), tuple(clause.end for clause in clauses))
 
 
-def _is_targeted(text: str, start: int) -> bool:
-    sentence_start, sentence_end = _sentence_bounds(text, start)
-    return bool(_TARGET_PATTERN.search(text[sentence_start:sentence_end]))
-
-
-def _lexical_matches(normalized: NormalizedText) -> Iterable[_RuleMatch]:
+def _lexical_matches(normalized: NormalizedText, clauses: _ClauseTargets) -> Iterable[_RuleMatch]:
     for lexicon_category, terms in load_lexicon().items():
         for term in terms:
             for match in _word_pattern(term).finditer(normalized.text):
                 if lexicon_category == "profanity":
-                    category = "directed_profanity" if _is_targeted(normalized.text, match.start()) else "ambient_profanity"
+                    category = "directed_profanity" if clauses.has_target_at(match.start()) else "ambient_profanity"
                 else:
                     category = lexicon_category
                 yield _RuleMatch(category, f"{category}.{term}", "lexicon", match.start(), match.end())
@@ -96,6 +117,19 @@ def _contextual_matches(normalized: NormalizedText) -> Iterable[_RuleMatch]:
 
 def _precedence_key(match: _RuleMatch) -> tuple[int, int, int, str]:
     return (-CATEGORY_SCORES[match.category], match.start, -(match.end - match.start), match.rule_id)
+
+
+def _independent_evidence_groups(matches: Sequence[_RuleMatch]) -> int:
+    """Count connected groups of overlapping source evidence spans."""
+    groups = 0
+    group_end = -1
+    for match in sorted(matches, key=lambda item: (item.start, item.end)):
+        if match.start >= group_end:
+            groups += 1
+            group_end = match.end
+        else:
+            group_end = max(group_end, match.end)
+    return groups
 
 
 def _explanation(category: str, signal: Signal) -> str:
@@ -113,11 +147,16 @@ def _explanation(category: str, signal: Signal) -> str:
 
 def analyze_text(text: str) -> TextAnalysis:
     """Analyze text without frameworks, models, or external dependencies."""
+    if not isinstance(text, str):
+        raise TypeError("text must be a string")
+    if len(text) > MAX_TEXT_CHARACTERS:
+        raise ValueError(f"text must not exceed {MAX_TEXT_CHARACTERS} characters")
     normalized = normalize_text(text)
-    matches = sorted((*_contextual_matches(normalized), *_lexical_matches(normalized)), key=_precedence_key)
+    clauses = _clause_spans(normalized.text)
+    matches = sorted((*_contextual_matches(normalized), *_lexical_matches(normalized, clauses)), key=_precedence_key)
 
     incidents = []
-    for match in matches:
+    for match in matches[:MAX_INCIDENTS]:
         quote, start, end = normalized.quote_for_span(match.start, match.end)
         signal = Signal(
             rule_id=match.rule_id,
@@ -147,13 +186,16 @@ def analyze_text(text: str) -> TextAnalysis:
         return TextAnalysis(text, normalized.text, summary, ())
 
     primary = matches[0]
-    summary_score = score_with_bonus(CATEGORY_SCORES[primary.category], len({match.rule_id for match in matches}))
+    summary_score = score_with_bonus(CATEGORY_SCORES[primary.category], _independent_evidence_groups(matches))
     summary = Summary(
         score=summary_score,
         band=band_for_score(summary_score),
         primary_category=primary.category,
         harm_detected=summary_score >= HARM_THRESHOLD,
         abusive=summary_score >= HARM_THRESHOLD,
-        incident_count=len(incidents),
+        incident_count=len(matches),
     )
-    return TextAnalysis(text, normalized.text, summary, tuple(incidents))
+    warnings = () if len(matches) <= MAX_INCIDENTS else (
+        f"Incident output was truncated to {MAX_INCIDENTS} matches.",
+    )
+    return TextAnalysis(text, normalized.text, summary, tuple(incidents), warnings)

@@ -7,6 +7,9 @@ import unicodedata
 from typing import Iterable, Tuple
 
 
+_APOSTROPHE_VARIANTS = frozenset(("\u2018", "\u2019", "\u02bc", "\uff07"))
+
+
 @dataclass(frozen=True)
 class NormalizedText:
     """Normalized text plus a best-effort map back to original character spans."""
@@ -32,7 +35,10 @@ def _compatibility_casefold(text: str) -> list[tuple[str, int, int]]:
     characters: list[tuple[str, int, int]] = []
     for index, character in enumerate(text):
         normalized = unicodedata.normalize("NFKC", character).casefold()
-        characters.extend((item, index, index + 1) for item in normalized)
+        characters.extend(
+            ("'" if item in _APOSTROPHE_VARIANTS else item, index, index + 1)
+            for item in normalized
+        )
     return characters
 
 
@@ -60,10 +66,26 @@ def _remove_safe_separators(characters: list[tuple[str, int, int]]) -> list[tupl
         character = item[0]
         previous = characters[index - 1][0] if index else ""
         following = characters[index + 1][0] if index + 1 < len(characters) else ""
-        if character in ".-_" and previous.isalnum() and following.isalnum():
+        if character in "-_" and previous.isalnum() and following.isalnum():
+            continue
+        if character == "." and previous.isalnum() and following.isalnum() and _is_dotted_chain(characters, index):
             continue
         output.append(item)
     return output
+
+
+def _is_dotted_chain(characters: list[tuple[str, int, int]], separator_index: int) -> bool:
+    """Recognize dotted single-character chains such as ``f.u.c.k`` only."""
+    period_count = 1
+    index = separator_index
+    while index >= 2 and characters[index - 1][0].isalnum() and characters[index - 2][0] == ".":
+        period_count += 1
+        index -= 2
+    index = separator_index
+    while index + 2 < len(characters) and characters[index + 1][0].isalnum() and characters[index + 2][0] == ".":
+        period_count += 1
+        index += 2
+    return period_count >= 2
 
 
 _LEET = str.maketrans({"@": "a", "$": "s", "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t"})

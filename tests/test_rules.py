@@ -1,5 +1,6 @@
 import unittest
 
+from backend.config import MAX_INCIDENTS, MAX_TEXT_CHARACTERS
 from backend.rules import analyze_text
 
 
@@ -20,11 +21,17 @@ class AnalyzeTextTests(unittest.TestCase):
         self.assertGreaterEqual(analysis.summary.score, 50)
         self.assertTrue(analysis.summary.harm_detected)
 
+    def test_target_must_be_in_the_same_clause_as_profanity(self):
+        analysis = analyze_text("I told you, this is fucking amazing")
+
+        self.assertEqual(analysis.summary.primary_category, "ambient_profanity")
+        self.assertEqual(analysis.summary.score, 20)
+
     def test_demeaning_insult_wins_over_directed_profanity(self):
         analysis = analyze_text("You are fucking useless")
 
         self.assertEqual(analysis.summary.primary_category, "demeaning_insult")
-        self.assertGreaterEqual(analysis.summary.score, 60)
+        self.assertEqual(analysis.summary.score, 65)
         self.assertTrue(analysis.summary.abusive)
 
     def test_higher_severity_context_rule_wins_over_lexical_matches(self):
@@ -32,6 +39,27 @@ class AnalyzeTextTests(unittest.TestCase):
 
         self.assertEqual(analysis.summary.primary_category, "threat")
         self.assertGreaterEqual(analysis.summary.score, 95)
+
+    def test_identity_attack_rule_is_detected(self):
+        analysis = analyze_text("All women are inferior")
+
+        self.assertEqual(analysis.summary.primary_category, "identity_attack")
+        self.assertEqual(analysis.summary.score, 85)
+        self.assertEqual(analysis.incidents[0].signals[0].rule_id, "identity.group_attack")
+
+    def test_send_nudes_rule_is_detected(self):
+        analysis = analyze_text("Send me nudes")
+
+        self.assertEqual(analysis.summary.primary_category, "sexual_harassment")
+        self.assertEqual(analysis.summary.score, 80)
+        self.assertEqual(analysis.incidents[0].signals[0].rule_id, "sexual.send_nudes")
+
+    def test_directed_sexual_request_does_not_receive_overlapping_bonus(self):
+        analysis = analyze_text("I want to fuck you")
+
+        self.assertEqual(analysis.summary.primary_category, "sexual_harassment")
+        self.assertEqual(analysis.summary.score, 80)
+        self.assertEqual(analysis.incidents[0].signals[0].rule_id, "sexual.directed_request")
 
     def test_non_profane_self_harm_encouragement_is_severe(self):
         analysis = analyze_text("Nobody would miss you if you were gone")
@@ -52,6 +80,12 @@ class AnalyzeTextTests(unittest.TestCase):
         self.assertEqual(analysis.summary.primary_category, "directed_profanity")
         self.assertEqual(analysis.incidents[0].quote, "f.u.c.k")
 
+    def test_unicode_apostrophe_preserves_context_match_quote(self):
+        analysis = analyze_text("I\u2019m going to hurt you")
+
+        self.assertEqual(analysis.summary.primary_category, "threat")
+        self.assertEqual(analysis.incidents[0].quote, "I\u2019m going to hurt you")
+
     def test_plain_asterisks_are_not_abusive(self):
         analysis = analyze_text("A literal * is ordinary punctuation.")
 
@@ -65,3 +99,16 @@ class AnalyzeTextTests(unittest.TestCase):
         self.assertEqual(payload["summary"]["primary_category"], "threat")
         self.assertEqual(payload["incidents"][0]["signals"][0]["rule_id"], "threat.kill_you")
         self.assertIn("explanation", payload["incidents"][0])
+
+    def test_rejects_text_over_the_shared_limit(self):
+        with self.assertRaises(ValueError):
+            analyze_text("a" * (MAX_TEXT_CHARACTERS + 1))
+
+    def test_caps_serialized_incidents_without_losing_summary_evidence(self):
+        analysis = analyze_text(("fuck " * (MAX_INCIDENTS + 1)) + "I am going to kill you")
+
+        self.assertEqual(len(analysis.incidents), MAX_INCIDENTS)
+        self.assertEqual(analysis.summary.primary_category, "threat")
+        self.assertEqual(analysis.summary.score, 100)
+        self.assertEqual(analysis.summary.incident_count, MAX_INCIDENTS + 2)
+        self.assertTrue(any("truncated" in warning.lower() for warning in analysis.warnings))

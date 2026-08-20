@@ -14,13 +14,13 @@ if __package__:
     from .asr import ASRProvider, create_asr_provider
     from .audio import MAX_AUDIO_BYTES
     from .service import AnalysisError, HarmAnalysisService, legacy_text_payload
-    from .semantic import SemanticClassifier
+    from .semantic import DEFAULT_MODEL_PATH, SemanticClassifier
 else:  # Support ``python backend/app.py`` without changing package imports.
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
     from backend.asr import ASRProvider, create_asr_provider
     from backend.audio import MAX_AUDIO_BYTES
     from backend.service import AnalysisError, HarmAnalysisService, legacy_text_payload
-    from backend.semantic import SemanticClassifier
+    from backend.semantic import DEFAULT_MODEL_PATH, SemanticClassifier
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -61,7 +61,7 @@ def create_app(
         ),
         SEMANTIC_MODEL_PATH=os.environ.get(
             "PROFANITY_SEMANTIC_MODEL_PATH",
-            str(BASE_DIR / ".models" / "semantic-harm.joblib"),
+            str(DEFAULT_MODEL_PATH),
         ),
     )
     if config:

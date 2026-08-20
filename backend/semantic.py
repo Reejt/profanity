@@ -12,7 +12,7 @@ import csv
 from dataclasses import dataclass
 from pathlib import Path
 from threading import Lock
-from typing import Any, Dict, Mapping, Optional, Sequence
+from typing import Any, Dict, Mapping, Optional, Protocol
 
 
 ARTIFACT_VERSION = "semantic-harm/v1"
@@ -60,6 +60,18 @@ class SemanticPrediction:
         }
 
 
+class SemanticProvider(Protocol):
+    """Injectable semantic inference boundary used by the service and tests."""
+
+    name: str
+
+    def readiness(self) -> SemanticReadiness:
+        ...
+
+    def predict(self, text: str) -> SemanticPrediction:
+        ...
+
+
 class SemanticClassifier:
     """Lazy, reusable reader for a trusted locally trained model artifact."""
 
@@ -71,6 +83,8 @@ class SemanticClassifier:
         self.artifact_path = Path(artifact_path)
         self._threshold_override = threshold
         self._artifact: Optional[Mapping[str, Any]] = None
+        self._feature_names: Optional[Any] = None
+        self._abusive_index: Optional[int] = None
         self._load_attempted = False
         self._load_lock = Lock()
 
@@ -103,7 +117,9 @@ class SemanticClassifier:
         vectorizer = artifact["vectorizer"]
         classifier = artifact["classifier"]
         features = vectorizer.transform([text])
-        abusive_index = list(classifier.classes_).index(1)
+        abusive_index = self._abusive_index
+        feature_names = self._feature_names
+        assert abusive_index is not None and feature_names is not None
         probability = float(classifier.predict_proba(features)[0][abusive_index])
         threshold = self.threshold
         assert threshold is not None
@@ -111,7 +127,7 @@ class SemanticClassifier:
             True,
             round(probability, 6),
             probability >= threshold,
-            self._evidence(vectorizer, classifier, features, abusive_index),
+            self._evidence(feature_names, classifier, features, abusive_index),
         )
 
     def _load(self) -> bool:
@@ -126,8 +142,12 @@ class SemanticClassifier:
                 artifact = joblib.load(self.artifact_path)
                 self._validate_artifact(artifact)
                 self._artifact = artifact
+                self._feature_names = artifact["vectorizer"].get_feature_names_out()
+                self._abusive_index = list(artifact["classifier"].classes_).index(1)
             except Exception:
                 self._artifact = None
+                self._feature_names = None
+                self._abusive_index = None
             finally:
                 self._load_attempted = True
         return self._artifact is not None
@@ -151,8 +171,7 @@ class SemanticClassifier:
             raise ValueError("semantic classifier has no abusive class")
 
     @staticmethod
-    def _evidence(vectorizer: Any, classifier: Any, features: Any, abusive_index: int) -> tuple[Mapping[str, Any], ...]:
-        names = vectorizer.get_feature_names_out()
+    def _evidence(names: Any, classifier: Any, features: Any, abusive_index: int) -> tuple[Mapping[str, Any], ...]:
         coefficients = classifier.coef_[abusive_index if len(classifier.coef_) > 1 else 0]
         row = features.getrow(0)
         ranked = sorted(

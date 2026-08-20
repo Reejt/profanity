@@ -1,10 +1,13 @@
 import io
+import subprocess
 import struct
+import sys
 import unittest
 import wave
 
 from backend.app import create_app
 from backend.asr import FakeASR, TranscriptSegment
+from backend.config import MAX_TEXT_CHARACTERS
 
 
 def wav_bytes(frames=4000, amplitude=1000):
@@ -61,6 +64,23 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(silent.status_code, 422)
         self.assertEqual(silent.get_json()["error"]["code"], "silent_audio")
 
+    def test_malformed_json_and_non_object_json_are_rejected(self):
+        malformed = self.client.post("/api/v1/analyze-text", data=b'{"text":', content_type="application/json")
+        self.assertEqual(malformed.status_code, 400)
+        self.assertEqual(malformed.get_json()["error"]["code"], "invalid_json")
+
+        for body in ([], "text", 42, None):
+            with self.subTest(body=body):
+                response = self.client.post("/api/v1/analyze-text", json=body)
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.get_json()["error"]["code"], "invalid_json")
+
+    def test_text_over_limit_is_a_structured_413(self):
+        response = self.client.post("/api/v1/analyze-text", json={"text": "x" * (MAX_TEXT_CHARACTERS + 1)})
+
+        self.assertEqual(response.status_code, 413)
+        self.assertEqual(response.get_json()["error"]["code"], "text_too_large")
+
     def test_audio_multipart_reaches_injected_asr_and_request_limit_is_structured(self):
         response = self.client.post("/api/v1/analyze-audio", data={"audio": (io.BytesIO(wav_bytes()), "voice.wav")})
         self.assertEqual(response.status_code, 200)
@@ -77,6 +97,39 @@ class ApiTests(unittest.TestCase):
             app = create_app()
             self.assertIsNotNone(app)
             imported.assert_not_called()
+
+    def test_fresh_module_import_does_not_import_optional_asr_dependencies(self):
+        command = """
+import builtins
+real_import = builtins.__import__
+def guarded(name, *args, **kwargs):
+    if name.split('.')[0] in {'pocketsphinx', 'faster_whisper', 'numpy'}:
+        raise AssertionError('eager optional dependency import: ' + name)
+    return real_import(name, *args, **kwargs)
+builtins.__import__ = guarded
+import backend.app
+print('import-ok')
+"""
+        completed = subprocess.run(
+            [sys.executable, "-c", command], cwd=str(__import__("pathlib").Path(__file__).resolve().parents[1]),
+            capture_output=True, text=True, timeout=10, check=False,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn("import-ok", completed.stdout)
+
+    def test_app_file_can_execute_directly_without_relative_import_failure(self):
+        command = """
+import runpy
+from flask import Flask
+Flask.run = lambda self, **kwargs: print('run-reached')
+runpy.run_path('backend/app.py', run_name='__main__')
+"""
+        completed = subprocess.run(
+            [sys.executable, "-c", command], cwd=str(__import__("pathlib").Path(__file__).resolve().parents[1]),
+            capture_output=True, text=True, timeout=10, check=False,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn("run-reached", completed.stdout)
 
     def test_provider_unavailable_is_a_structured_api_error(self):
         class UnavailableASR:

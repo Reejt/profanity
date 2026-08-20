@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import importlib
 from pathlib import Path
+from threading import Lock
 from typing import Optional, Protocol, Sequence, Tuple
 
 from .audio import NormalizedAudio
@@ -101,6 +102,10 @@ class PocketSphinxASR:
             return ProviderReadiness(
                 self.name, False, "PocketSphinx is not installed in this environment."
             )
+        except Exception:
+            return ProviderReadiness(
+                self.name, False, "PocketSphinx could not be initialized in this environment."
+            )
         return ProviderReadiness(
             self.name,
             True,
@@ -114,7 +119,7 @@ class PocketSphinxASR:
             raise ASRUnavailableError("PocketSphinx is not installed in this environment.") from error
 
         try:
-            config = pocketsphinx.Decoder.default_config()
+            config = pocketsphinx.Config()
             config.set_float("-samprate", float(audio.sample_rate))
             decoder = pocketsphinx.Decoder(config)
             decoder.start_utt()
@@ -143,6 +148,8 @@ class FasterWhisperASR:
 
     def __init__(self, model_path: Path) -> None:
         self.model_path = Path(model_path)
+        self._model = None
+        self._model_lock = Lock()
 
     def readiness(self) -> ProviderReadiness:
         if not self.model_path.exists():
@@ -153,6 +160,10 @@ class FasterWhisperASR:
         except ImportError:
             return ProviderReadiness(
                 self.name, False, "Faster-Whisper and NumPy must be installed for this provider."
+            )
+        except Exception:
+            return ProviderReadiness(
+                self.name, False, "Faster-Whisper could not be initialized in this environment."
             )
         return ProviderReadiness(
             self.name, True, "Configured local Faster-Whisper model is available without downloads."
@@ -172,9 +183,7 @@ class FasterWhisperASR:
         try:
             waveform = numpy.frombuffer(audio.pcm16, dtype=numpy.dtype("<i2")).astype(numpy.float32)
             waveform /= 32768.0
-            model = faster_whisper.WhisperModel(
-                str(self.model_path), device="cpu", compute_type="int8", local_files_only=True
-            )
+            model = self._get_model(faster_whisper)
             segments, _ = model.transcribe(waveform, vad_filter=False)
             return tuple(
                 TranscriptSegment(
@@ -188,6 +197,18 @@ class FasterWhisperASR:
             )
         except Exception as error:
             raise ASRProcessingError("Faster-Whisper could not transcribe the supplied audio.") from error
+
+    def _get_model(self, faster_whisper):
+        if self._model is None:
+            with self._model_lock:
+                if self._model is None:
+                    self._model = faster_whisper.WhisperModel(
+                        str(self.model_path),
+                        device="cpu",
+                        compute_type="int8",
+                        local_files_only=True,
+                    )
+        return self._model
 
 
 def create_asr_provider(provider: str = "auto", model_path: Optional[Path] = None) -> ASRProvider:

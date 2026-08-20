@@ -1,62 +1,83 @@
-```markdown
-Abusive language detection example
-==================================
+# Deterministic harm-analysis demo
 
-What this repo contains
-- detect_abuse.py: command-line utility and library function to score text(s) for abusive/toxic labels using a Hugging Face model.
-- requirements.txt: Python dependencies.
+This repository provides an explainable, offline-first text and WAV-audio harm-analysis demo. Text is evaluated by reviewed lexical and contextual rules; it does not use Hugging Face, a hosted model, or network inference.
 
-Quick start
------------
+## Install and run
 
-1. Create a virtual environment and install dependencies:
+Python 3.9 or newer is recommended.
 
-   python -m venv venv
-   source venv/bin/activate
-   pip install -r requirements.txt
-
-2. Run a quick test:
-
-   python detect_abuse.py --text "You are an idiot" "I love you" --threshold 0.5
-
-3. Analyze texts from a file:
-
-   # file `examples.txt` contains one text per line
-   python detect_abuse.py --input-file examples.txt --threshold 0.4 --output-json results.jsonl
-
-How it works
-------------
-- The script uses Hugging Face transformers pipeline("text-classification", return_all_scores=True).
-- It returns per-label probabilities. You decide the threshold that marks a text as abusive for your application.
-- The script marks a text "abusive" when any non-"clean"/non-"neutral" label has score >= threshold.
-
-Model choices and tuning
-------------------------
-- Default model: unitary/toxic-bert (works well as a baseline). You can substitute other toxicity models available on Hugging Face (for example: "unitary/unbiased-toxic-roberta", community models, or finetuned models).
-- Lowering the threshold increases sensitivity (more positives / more false positives). Raising it reduces false positives but increases false negatives.
-- Consider calibrating thresholds per-label (e.g., different threshold for "threat" vs "insult").
-
-Limitations and recommendations
--------------------------------
-- No model is perfect. Expect false positives and false negatives, especially with sarcasm, code-mixed language, indirect abuse or reclaimed slurs.
-- Toxicity models are often English-focused; for other languages either use a multilingual model or a language-specific model.
-- Consider combining approaches:
-  - Rule-based checks (regex, blacklists) for obvious profanity or patterns.
-  - Context-aware model outputs (keep conversation context when available).
-  - Human review workflow for edge cases or high-risk decisions.
-- Explainability: store the per-label scores so you can audit why the model flagged a message.
-- Privacy and compliance: be careful with user content and PII if sending to third-party APIs.
-
-Production considerations
--------------------------
-- Batch inference for throughput and efficiency.
-- Use GPU for high throughput.
-- Caching for repeated or similar texts.
-- Monitoring and periodic re-evaluation using labeled data from your domain.
-- Add an appeal / human-in-the-loop process for moderation decisions.
-
-If you want, I can:
-- Provide a hosted API example (FastAPI) to serve this model.
-- Add multilingual support and language detection routing.
-- Create a small evaluation script and example labeled dataset to tune thresholds.
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+pip install -r requirements-dev.txt
 ```
+
+`requirements.txt` installs Flask and the default offline PocketSphinx recognizer. Start the web app with either:
+
+```bash
+python -m backend.app
+# or
+python backend/app.py
+```
+
+Analyze text from the compatibility CLI:
+
+```bash
+python detect_abuse.py --text "You are useless" "This is fine"
+python detect_abuse.py --input-file examples.txt --output-json results.jsonl
+```
+
+The CLI's `--threshold` option remains for callers supplying a legacy callable detector. The built-in deterministic service uses the fixed policy below. Non-default `--model` and `--device` values are rejected because no Transformers model or accelerator is loaded.
+
+## Deterministic policy
+
+Every incident has a fixed base score: ambient profanity 20, directed profanity 50, demeaning insult 60, sexual harassment 80, identity attack 85, threat 95, and self-harm encouragement 100. A second independent text signal can add at most 5 points to the summary. For audio, elevated clipping in that transcript segment can add at most 5 points once to its summary and incidents; clipping is elevated only when at least 1% of the normalized segment samples are near PCM16 full scale.
+
+Score bands are fixed: `none` 0-19, `low` 20-39, `moderate` 40-64, `high` 65-84, and `severe` 85-100. Scores at or above 40 set `harm_detected` and `abusive` to true. These are policy values, not probabilities.
+
+Text input is limited to 20,000 characters and serialized incidents are capped at 100 while the summary retains the full match count.
+
+## HTTP API
+
+- `GET /api/v1/health` reports service status and ASR readiness.
+- `POST /api/v1/analyze-text` accepts a JSON object such as `{"text":"You are useless"}` and returns the canonical versioned analysis.
+- `POST /api/v1/analyze-audio` accepts multipart field `audio` and returns the same summary/incident contract plus timestamped transcript segments.
+- `POST /api/detect` is the legacy text facade used by the existing frontend and older Python-shaped clients. Missing or blank text remains a clean result.
+- `POST /api/analyze-audio` is the legacy nested audio response facade.
+
+Canonical responses include policy/API versions, input metadata, a summary, transcript, explainable incidents and signals, aggregate insights, and limitations warnings. Errors use `{"error":{"code":"...","message":"..."}}` with stable HTTP status codes.
+
+## Audio and ASR
+
+Audio must be an uncompressed RIFF/WAVE file containing 16-bit PCM, mono or stereo, sampled from 8 kHz through 48 kHz, 0.25 through 120 seconds long, and no larger than 10 MiB. Accepted audio is downmixed, resampled to 16 kHz mono, validated for post-normalization silence, measured, and transcribed entirely in memory.
+
+PocketSphinx is the default local English recognizer. Hinglish accuracy is not claimed. Faster-Whisper is optional and local-only:
+
+```bash
+pip install -r requirements-whisper.txt
+```
+
+Supply an already-downloaded model directory explicitly; request-time downloads are disabled:
+
+```python
+from pathlib import Path
+from backend.app import create_app
+from backend.asr import FasterWhisperASR
+
+app = create_app(asr=FasterWhisperASR(Path("/absolute/path/to/model")))
+```
+
+The Faster-Whisper model is initialized lazily and reused across requests.
+
+## Tests
+
+The normal suite is deterministic and offline. When PocketSphinx is installed, it also runs a production-provider smoke test.
+
+```bash
+python -m pytest -q
+```
+
+## Limitations
+
+This is a demonstration policy, not a calibrated moderation model or a substitute for human review. It can miss euphemisms, sarcasm, novel obfuscation, conversational context, and unsupported languages, and it can produce false positives. ASR errors compound text-analysis errors. Do not interpret scores as confidence or probability, and do not use them alone for high-stakes decisions.

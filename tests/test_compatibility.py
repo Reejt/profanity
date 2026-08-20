@@ -40,3 +40,34 @@ class CompatibilityTests(unittest.TestCase):
         self.assertIn("abusive", data["analysis"])
         self.assertIn("result", data["analysis"])
         self.assertEqual(data["analysis"]["abusive"], data["analysis"]["result"]["summary"]["abusive"])
+
+    def test_legacy_detect_treats_absent_and_blank_text_as_clean(self):
+        client = create_app().test_client()
+        for body in ({}, {"text": ""}, {"text": "   "}):
+            with self.subTest(body=body):
+                response = client.post("/api/detect", json=body)
+                self.assertEqual(response.status_code, 200)
+                self.assertFalse(response.get_json()["abusive"])
+
+    def test_python_facade_calls_custom_detector_and_applies_threshold(self):
+        calls = []
+        def detector(batch):
+            calls.append(batch)
+            return [[
+                {"label": "clean", "score": 0.05},
+                {"label": "toxic", "score": 0.90 if text == "bad" else 0.70},
+            ] for text in batch]
+
+        results = detect_abuse.analyze_texts(detector, ["bad", "borderline"], threshold=0.8, batch_size=1)
+
+        self.assertEqual(calls, [["bad"], ["borderline"]])
+        self.assertTrue(results[0]["abusive"])
+        self.assertFalse(results[1]["abusive"])
+        self.assertEqual(results[0]["top_label"], "toxic")
+        self.assertNotIn("analysis", results[0])
+
+    def test_non_default_model_and_device_are_rejected_explicitly(self):
+        with self.assertRaises(ValueError):
+            detect_abuse.get_detector("unitary/toxic-bert")
+        with self.assertRaises(ValueError):
+            detect_abuse.get_detector(device=0)

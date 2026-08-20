@@ -18,6 +18,7 @@ MAX_SAMPLE_RATE = 48000
 TARGET_SAMPLE_RATE = 16000
 PCM16_SAMPLE_WIDTH = 2
 CLIPPING_SAMPLE_MAGNITUDE = 32760
+CLIPPING_RATIO_THRESHOLD = 0.01
 MIN_DBFS = -120.0
 
 
@@ -42,6 +43,21 @@ class NormalizedAudio:
     duration_ms: int
     source_sample_rate: int
     source_channels: int
+    rms_dbfs: float
+    peak_dbfs: float
+    clipping_ratio: float
+    clipping_detected: bool
+
+
+@dataclass(frozen=True)
+class ProsodyEvidence:
+    """Signal measurements for one normalized transcript time window.
+
+    Clipping is elevated only when at least one percent of samples in the
+    window are at (or effectively at) PCM16 full scale.  This keeps an
+    isolated clipped sample from changing an incident score.
+    """
+
     rms_dbfs: float
     peak_dbfs: float
     clipping_ratio: float
@@ -99,18 +115,12 @@ def decode_wav(raw_audio: bytes) -> NormalizedAudio:
         )
 
     source_samples = _pcm16_samples(pcm_source)
-    source_peak = max(abs(sample) for sample in source_samples)
-    if source_peak == 0:
-        raise AudioValidationError("silent_audio", "Audio must contain a non-silent signal.", 422)
-
     mono_samples = _downmix_to_mono(source_samples, channels)
     normalized_samples = _linear_resample(mono_samples, sample_rate, TARGET_SAMPLE_RATE)
+    evidence = _prosody_evidence(normalized_samples)
+    if evidence.peak_dbfs == MIN_DBFS:
+        raise AudioValidationError("silent_audio", "Audio must contain a non-silent signal.", 422)
     pcm16 = _pack_pcm16(normalized_samples)
-    rms_dbfs, peak_dbfs = _signal_levels(normalized_samples)
-    clipping_count = sum(
-        1 for sample in source_samples if abs(sample) >= CLIPPING_SAMPLE_MAGNITUDE
-    )
-    clipping_ratio = clipping_count / float(len(source_samples))
 
     return NormalizedAudio(
         pcm16=pcm16,
@@ -120,11 +130,28 @@ def decode_wav(raw_audio: bytes) -> NormalizedAudio:
         duration_ms=int(round(source_duration * 1000)),
         source_sample_rate=sample_rate,
         source_channels=channels,
-        rms_dbfs=rms_dbfs,
-        peak_dbfs=peak_dbfs,
-        clipping_ratio=clipping_ratio,
-        clipping_detected=clipping_count > 0,
+        rms_dbfs=evidence.rms_dbfs,
+        peak_dbfs=evidence.peak_dbfs,
+        clipping_ratio=evidence.clipping_ratio,
+        clipping_detected=evidence.clipping_detected,
     )
+
+
+def segment_prosody(audio: NormalizedAudio, start_ms: int, end_ms: int) -> ProsodyEvidence:
+    """Measure the normalized PCM window associated with one transcript segment."""
+    bounded_start = max(0, min(int(start_ms), audio.duration_ms))
+    bounded_end = max(bounded_start, min(int(end_ms), audio.duration_ms))
+    start_sample = min(audio.sample_count, bounded_start * audio.sample_rate // 1000)
+    end_sample = min(
+        audio.sample_count,
+        int(math.ceil(bounded_end * audio.sample_rate / 1000.0)),
+    )
+    if end_sample <= start_sample:
+        return ProsodyEvidence(MIN_DBFS, MIN_DBFS, 0.0, False)
+    samples = _pcm16_samples(
+        audio.pcm16[start_sample * PCM16_SAMPLE_WIDTH : end_sample * PCM16_SAMPLE_WIDTH]
+    )
+    return _prosody_evidence(samples)
 
 
 def _coerce_audio_bytes(raw_audio: bytes) -> bytes:
@@ -213,11 +240,26 @@ def _pack_pcm16(samples: array) -> bytes:
     return packed.tobytes()
 
 
-def _signal_levels(samples: Sequence[int]) -> tuple:
-    peak = max(abs(sample) for sample in samples)
-    mean_square = sum(sample * sample for sample in samples) / float(len(samples))
-    rms = math.sqrt(mean_square)
-    return _to_dbfs(rms), _to_dbfs(peak)
+def _prosody_evidence(samples: Sequence[int]) -> ProsodyEvidence:
+    if not samples:
+        return ProsodyEvidence(MIN_DBFS, MIN_DBFS, 0.0, False)
+    peak = 0
+    square_sum = 0
+    clipping_count = 0
+    for sample in samples:
+        magnitude = abs(sample)
+        peak = max(peak, magnitude)
+        square_sum += sample * sample
+        if magnitude >= CLIPPING_SAMPLE_MAGNITUDE:
+            clipping_count += 1
+    rms = math.sqrt(square_sum / float(len(samples)))
+    clipping_ratio = clipping_count / float(len(samples))
+    return ProsodyEvidence(
+        rms_dbfs=_to_dbfs(rms),
+        peak_dbfs=_to_dbfs(peak),
+        clipping_ratio=clipping_ratio,
+        clipping_detected=clipping_ratio >= CLIPPING_RATIO_THRESHOLD,
+    )
 
 
 def _to_dbfs(amplitude: float) -> float:

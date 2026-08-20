@@ -2,8 +2,10 @@ import io
 import struct
 import unittest
 import wave
+from unittest.mock import patch
 
-from backend.asr import ASRUnavailableError, FakeASR, TranscriptSegment
+from backend.asr import ASRProcessingError, ASRUnavailableError, FakeASR, TranscriptSegment
+from backend.config import MAX_INCIDENTS, MAX_TEXT_CHARACTERS
 from backend.service import AnalysisError, HarmAnalysisService
 
 
@@ -14,6 +16,16 @@ def wav_bytes(frames=4000, amplitude=1000):
         output.setsampwidth(2)
         output.setframerate(16000)
         output.writeframes(struct.pack("<{}h".format(frames), *([amplitude, -amplitude] * (frames // 2))))
+    return buffer.getvalue()
+
+
+def wav_from_samples(samples):
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as output:
+        output.setnchannels(1)
+        output.setsampwidth(2)
+        output.setframerate(16000)
+        output.writeframes(struct.pack("<{}h".format(len(samples)), *samples))
     return buffer.getvalue()
 
 
@@ -48,6 +60,22 @@ class ServiceTests(unittest.TestCase):
                     service.analyze_text(value)
                 self.assertEqual(raised.exception.status_code, 422)
 
+    def test_text_limit_is_enforced_before_rules_with_boundary_and_repeated_tokens(self):
+        service = HarmAnalysisService()
+        at_limit = ("fuck " * (MAX_TEXT_CHARACTERS // 5))[:MAX_TEXT_CHARACTERS]
+        payload = service.analyze_text(at_limit)
+        self.assertEqual(payload["input"]["text_length"], MAX_TEXT_CHARACTERS)
+        self.assertEqual(len(payload["incidents"]), MAX_INCIDENTS)
+        self.assertGreater(payload["summary"]["incident_count"], MAX_INCIDENTS)
+
+        with patch("backend.service.analyze_rules_text") as analyze_rules:
+            with self.assertRaises(AnalysisError) as raised:
+                service.analyze_text(at_limit + "x")
+            analyze_rules.assert_not_called()
+
+        self.assertEqual(raised.exception.code, "text_too_large")
+        self.assertEqual(raised.exception.status_code, 413)
+
     def test_audio_maps_incidents_to_asr_timestamps_and_only_modifies_existing_incidents(self):
         service = HarmAnalysisService(
             asr=FakeASR((TranscriptSegment(120, 480, "I am going to kill you", 0.8),))
@@ -66,6 +94,31 @@ class ServiceTests(unittest.TestCase):
         self.assertFalse(safe["incidents"])
         self.assertFalse(safe["summary"]["harm_detected"])
 
+    def test_audio_summary_preserves_text_summary_score_without_prosody(self):
+        text = "You are fucking useless"
+        service = HarmAnalysisService(asr=FakeASR((TranscriptSegment(0, 250, text),)))
+
+        audio = service.analyze_audio(wav_bytes())
+        direct = service.analyze_text(text)
+
+        self.assertEqual(audio["summary"]["score"], direct["summary"]["score"])
+        self.assertEqual(audio["summary"]["primary_category"], direct["summary"]["primary_category"])
+
+    def test_prosody_is_scoped_to_each_transcript_window(self):
+        first = [32767, -32767] * 2000
+        second = [1000, -1000] * 2000
+        service = HarmAnalysisService(asr=FakeASR((
+            TranscriptSegment(0, 250, "You are useless"),
+            TranscriptSegment(250, 500, "You are useless"),
+        )))
+
+        payload = service.analyze_audio(wav_from_samples(first + second))
+
+        prosody_counts = [sum(signal["kind"] == "prosody" for signal in incident["signals"])
+                          for incident in payload["incidents"]]
+        self.assertEqual(prosody_counts, [1, 0])
+        self.assertEqual(payload["summary"]["score"], 65)
+
     def test_no_speech_and_unavailable_asr_have_stable_errors(self):
         with self.assertRaises(AnalysisError) as no_speech:
             HarmAnalysisService(asr=FakeASR(())).analyze_audio(wav_bytes())
@@ -76,3 +129,56 @@ class ServiceTests(unittest.TestCase):
             HarmAnalysisService(asr=UnavailableASR()).analyze_audio(wav_bytes())
         self.assertEqual(unavailable.exception.code, "asr_unavailable")
         self.assertEqual(unavailable.exception.status_code, 503)
+
+    def test_oversized_asr_segment_is_a_structured_error(self):
+        service = HarmAnalysisService(asr=FakeASR((
+            TranscriptSegment(0, 250, "x" * (MAX_TEXT_CHARACTERS + 1)),
+        )))
+
+        with self.assertRaises(AnalysisError) as raised:
+            service.analyze_audio(wav_bytes())
+
+        self.assertEqual(raised.exception.code, "transcript_too_large")
+        self.assertEqual(raised.exception.status_code, 422)
+
+    def test_arbitrary_provider_failures_are_mapped_without_leaking_details(self):
+        service = HarmAnalysisService(asr_factory=lambda: (_ for _ in ()).throw(RuntimeError("secret factory")))
+        readiness = service.provider_readiness()
+        self.assertFalse(readiness["available"])
+        self.assertNotIn("secret", readiness["detail"])
+        with self.assertRaises(AnalysisError) as factory:
+            service.analyze_audio(wav_bytes())
+        self.assertEqual((factory.exception.code, factory.exception.status_code), ("asr_unavailable", 503))
+
+        class BrokenProvider:
+            name = "broken"
+            def readiness(self):
+                raise RuntimeError("secret readiness")
+
+        with self.assertRaises(AnalysisError) as readiness_error:
+            HarmAnalysisService(asr=BrokenProvider()).analyze_audio(wav_bytes())
+        self.assertEqual((readiness_error.exception.code, readiness_error.exception.status_code), ("asr_unavailable", 503))
+
+        class BrokenTranscribe:
+            name = "broken"
+            def readiness(self):
+                return type("Readiness", (), {"available": True, "detail": "ready"})()
+            def transcribe(self, audio):
+                raise RuntimeError("secret transcription")
+
+        with self.assertRaises(AnalysisError) as processing:
+            HarmAnalysisService(asr=BrokenTranscribe()).analyze_audio(wav_bytes())
+        self.assertEqual((processing.exception.code, processing.exception.status_code), ("asr_processing_failed", 502))
+
+    def test_asr_errors_keep_their_structured_mapping(self):
+        class StructuredFailure:
+            name = "structured"
+            def readiness(self):
+                return type("Readiness", (), {"available": True, "detail": "ready"})()
+            def transcribe(self, audio):
+                raise ASRProcessingError("known processing failure")
+
+        with self.assertRaises(AnalysisError) as raised:
+            HarmAnalysisService(asr=StructuredFailure()).analyze_audio(wav_bytes())
+        self.assertEqual(raised.exception.message, "known processing failure")
+        self.assertEqual(raised.exception.status_code, 502)

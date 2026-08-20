@@ -1,14 +1,23 @@
 import unittest
+import importlib
+import importlib.util
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 from backend.asr import (
     ASRUnavailableError,
     FakeASR,
+    FasterWhisperASR,
     PocketSphinxASR,
     TranscriptSegment,
     create_asr_provider,
 )
+from backend.audio import decode_wav
+
+from tests.test_audio import tone_samples, wav_bytes
 
 
 class ASRTests(unittest.TestCase):
@@ -52,3 +61,48 @@ class ASRTests(unittest.TestCase):
 
         self.assertIsInstance(provider, PocketSphinxASR)
 
+    def test_faster_whisper_constructs_one_model_for_repeated_and_concurrent_requests(self):
+        real_import = importlib.import_module
+        model = Mock()
+        model.transcribe.return_value = ((), None)
+        whisper_model = Mock(return_value=model)
+        faster_whisper = SimpleNamespace(WhisperModel=whisper_model)
+
+        class Waveform:
+            def astype(self, dtype):
+                return self
+            def __itruediv__(self, value):
+                return self
+
+        numpy = SimpleNamespace(
+            dtype=lambda value: value,
+            float32="float32",
+            frombuffer=lambda *args, **kwargs: Waveform(),
+        )
+
+        def imported(name):
+            if name == "faster_whisper":
+                return faster_whisper
+            if name == "numpy":
+                return numpy
+            return real_import(name)
+
+        with tempfile.TemporaryDirectory() as model_path:
+            provider = FasterWhisperASR(Path(model_path))
+            audio = decode_wav(wav_bytes(tone_samples(4000)))
+            with patch("backend.asr.importlib.import_module", side_effect=imported):
+                provider.transcribe(audio)
+                with ThreadPoolExecutor(max_workers=4) as executor:
+                    list(executor.map(provider.transcribe, [audio] * 8))
+
+        whisper_model.assert_called_once()
+        self.assertEqual(model.transcribe.call_count, 9)
+
+    @unittest.skipUnless(importlib.util.find_spec("pocketsphinx") is not None, "PocketSphinx is not installed")
+    def test_installed_pocketsphinx_provider_smoke(self):
+        provider = PocketSphinxASR()
+        self.assertTrue(provider.readiness().available)
+
+        transcript = provider.transcribe(decode_wav(wav_bytes(tone_samples(4000, amplitude=1000))))
+
+        self.assertIsInstance(transcript, tuple)

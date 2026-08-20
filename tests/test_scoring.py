@@ -24,4 +24,3 @@ class ScoringTests(unittest.TestCase):
         self.assertEqual(score_with_bonus(60, 2), 65)
         self.assertEqual(score_with_bonus(95, 3), 100)
         self.assertEqual(score_with_bonus(100, 3), 100)
-

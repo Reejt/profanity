@@ -3,14 +3,21 @@
 from __future__ import annotations
 
 from pathlib import Path
+import sys
 from typing import Any, Mapping, Optional
 
 from flask import Flask, jsonify, request, send_from_directory
 from werkzeug.exceptions import RequestEntityTooLarge
 
-from .asr import ASRProvider
-from .audio import MAX_AUDIO_BYTES
-from .service import AnalysisError, HarmAnalysisService, legacy_text_payload
+if __package__:
+    from .asr import ASRProvider
+    from .audio import MAX_AUDIO_BYTES
+    from .service import AnalysisError, HarmAnalysisService, legacy_text_payload
+else:  # Support ``python backend/app.py`` without changing package imports.
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from backend.asr import ASRProvider
+    from backend.audio import MAX_AUDIO_BYTES
+    from backend.service import AnalysisError, HarmAnalysisService, legacy_text_payload
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -72,6 +79,9 @@ def create_app(config: Optional[Mapping[str, Any]] = None, asr: Optional[ASRProv
     @app.post("/api/detect")
     def legacy_detect():
         text, missing = _request_text()
+        if missing or text is None or (isinstance(text, str) and not text.strip()):
+            clean_text = text if isinstance(text, str) else ""
+            return jsonify(legacy_text_payload(service.analyze_legacy_text(clean_text)))
         canonical = service.analyze_text(text, missing=missing)
         return jsonify(legacy_text_payload(canonical))
 

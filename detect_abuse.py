@@ -16,7 +16,11 @@ _DETECTOR_CACHE: dict[tuple[str, int], HarmAnalysisService] = {}
 
 
 def get_detector(model_name: str = DEFAULT_MODEL, device: int = -1) -> HarmAnalysisService:
-    """Return the lightweight deterministic detector (arguments kept for callers)."""
+    """Return the deterministic detector, rejecting obsolete model/device knobs."""
+    if model_name != DEFAULT_MODEL:
+        raise ValueError("Custom model names are unsupported; this facade uses deterministic-rules-v1.")
+    if device != -1:
+        raise ValueError("Device selection is unsupported by the deterministic rules detector.")
     key = (model_name, device)
     if key not in _DETECTOR_CACHE:
         _DETECTOR_CACHE[key] = HarmAnalysisService()
@@ -33,8 +37,57 @@ def detect_abuse_with_detector(detector, text: str, threshold: float = 0.65) -> 
 
 def analyze_texts(detector, texts: List[str], threshold: float = 0.65, batch_size: int = 8) -> List[Dict]:
     """Analyze texts while retaining the former public callable and result keys."""
-    service = detector if isinstance(detector, HarmAnalysisService) else get_detector()
-    return [legacy_text_payload(service.analyze_text(text)) for text in texts]
+    if isinstance(detector, HarmAnalysisService):
+        return [legacy_text_payload(detector.analyze_text(text)) for text in texts]
+    if not callable(detector):
+        raise TypeError("detector must be a HarmAnalysisService or callable legacy detector")
+    if batch_size <= 0:
+        raise ValueError("batch_size must be positive")
+
+    results: List[Dict] = []
+    for offset in range(0, len(texts), batch_size):
+        batch = texts[offset : offset + batch_size]
+        predictions = detector(batch)
+        for text, prediction in zip(batch, predictions):
+            all_scores = [
+                {"label": item["label"], "score": float(item["score"])}
+                for item in _normalize_prediction(prediction)
+            ]
+            if not all_scores:
+                raise ValueError("detector returned no label scores")
+            top = max(all_scores, key=lambda item: item["score"])
+            matched = [
+                item for item in all_scores
+                if item["score"] >= threshold and item["label"].lower() not in NON_ABUSIVE_LABELS
+            ]
+            results.append({
+                "text": text,
+                "abusive": bool(matched),
+                "matched_labels": matched,
+                "all_scores": all_scores,
+                "max_score": top["score"],
+                "top_label": top["label"],
+            })
+    return results
+
+
+def _normalize_prediction(prediction) -> List[Dict]:
+    """Normalize the result shapes accepted by the former transformers facade."""
+    if isinstance(prediction, dict):
+        if "label" in prediction and "score" in prediction:
+            return [prediction]
+        raise TypeError(f"Unexpected prediction dict shape: {prediction!r}")
+    if isinstance(prediction, list):
+        if not prediction:
+            return []
+        if isinstance(prediction[0], dict):
+            return prediction
+        if isinstance(prediction[0], list):
+            flattened: List[Dict] = []
+            for item in prediction:
+                flattened.extend(_normalize_prediction(item))
+            return flattened
+    raise TypeError(f"Unexpected prediction type: {type(prediction)!r} -> {prediction!r}")
 
 
 def main() -> None:

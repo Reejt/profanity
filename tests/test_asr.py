@@ -61,6 +61,20 @@ class ASRTests(unittest.TestCase):
 
         self.assertIsInstance(provider, PocketSphinxASR)
 
+    def test_auto_factory_ignores_partial_model_directories(self):
+        with tempfile.TemporaryDirectory() as model_path:
+            path = Path(model_path)
+            self.assertIsInstance(create_asr_provider("auto", path), PocketSphinxASR)
+
+            (path / "config.json").write_text("{}", encoding="utf-8")
+            (path / "model.bin").write_bytes(b"model")
+
+            self.assertIsInstance(create_asr_provider("auto", path), PocketSphinxASR)
+
+            (path / "tokenizer.json").write_text("{}", encoding="utf-8")
+
+            self.assertIsInstance(create_asr_provider("auto", path), FasterWhisperASR)
+
     def test_faster_whisper_constructs_one_model_for_repeated_and_concurrent_requests(self):
         real_import = importlib.import_module
         model = Mock()
@@ -88,7 +102,11 @@ class ASRTests(unittest.TestCase):
             return real_import(name)
 
         with tempfile.TemporaryDirectory() as model_path:
-            provider = FasterWhisperASR(Path(model_path))
+            path = Path(model_path)
+            (path / "config.json").write_text("{}", encoding="utf-8")
+            (path / "model.bin").write_bytes(b"model")
+            (path / "tokenizer.json").write_text("{}", encoding="utf-8")
+            provider = FasterWhisperASR(path)
             audio = decode_wav(wav_bytes(tone_samples(4000)))
             with patch("backend.asr.importlib.import_module", side_effect=imported):
                 provider.transcribe(audio)
@@ -97,6 +115,7 @@ class ASRTests(unittest.TestCase):
 
         whisper_model.assert_called_once()
         self.assertEqual(model.transcribe.call_count, 9)
+        self.assertTrue(model.transcribe.call_args.kwargs["vad_filter"])
 
     @unittest.skipUnless(importlib.util.find_spec("pocketsphinx") is not None, "PocketSphinx is not installed")
     def test_installed_pocketsphinx_provider_smoke(self):

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 import sys
 from typing import Any, Mapping, Optional
@@ -10,12 +11,12 @@ from flask import Flask, jsonify, request, send_from_directory
 from werkzeug.exceptions import RequestEntityTooLarge
 
 if __package__:
-    from .asr import ASRProvider
+    from .asr import ASRProvider, create_asr_provider
     from .audio import MAX_AUDIO_BYTES
     from .service import AnalysisError, HarmAnalysisService, legacy_text_payload
 else:  # Support ``python backend/app.py`` without changing package imports.
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-    from backend.asr import ASRProvider
+    from backend.asr import ASRProvider, create_asr_provider
     from backend.audio import MAX_AUDIO_BYTES
     from backend.service import AnalysisError, HarmAnalysisService, legacy_text_payload
 
@@ -45,10 +46,23 @@ def _request_audio() -> bytes:
 def create_app(config: Optional[Mapping[str, Any]] = None, asr: Optional[ASRProvider] = None) -> Flask:
     """Create an app without importing or initializing an ASR model."""
     app = Flask(__name__, static_folder=str(FRONTEND_DIR), static_url_path="")
-    app.config.from_mapping(MAX_CONTENT_LENGTH=MAX_AUDIO_BYTES + 1024 * 1024)
+    app.config.from_mapping(
+        MAX_CONTENT_LENGTH=MAX_AUDIO_BYTES + 1024 * 1024,
+        ASR_PROVIDER=os.environ.get("PROFANITY_ASR_PROVIDER", "auto"),
+        ASR_MODEL_PATH=os.environ.get(
+            "PROFANITY_ASR_MODEL_PATH",
+            str(BASE_DIR / ".models" / "faster-whisper-small"),
+        ),
+    )
     if config:
         app.config.update(config)
-    service = HarmAnalysisService(asr=asr)
+
+    def configured_asr_provider() -> ASRProvider:
+        configured_path = app.config.get("ASR_MODEL_PATH")
+        model_path = Path(configured_path).expanduser() if configured_path else None
+        return create_asr_provider(str(app.config["ASR_PROVIDER"]), model_path)
+
+    service = HarmAnalysisService(asr=asr, asr_factory=configured_asr_provider)
     app.extensions["harm_analysis_service"] = service
 
     @app.errorhandler(AnalysisError)

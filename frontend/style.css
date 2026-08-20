@@ -273,6 +273,15 @@ textarea:focus { border-color: #a7bce4; box-shadow: 0 0 0 3px rgba(47, 111, 237,
 .timeline-item.has-incident .timeline-dot { background: var(--red); box-shadow: 0 0 0 1px #dca39f; }
 .timeline-time { color: var(--faint); font-size: 10px; font-variant-numeric: tabular-nums; }
 .timeline-text { margin-top: 3px; color: #494946; font-size: 13px; }
+.timeline-item.has-incident .timeline-text {
+    margin-top: 6px;
+    padding: 8px 10px;
+    border-left: 3px solid var(--red);
+    border-radius: 0 6px 6px 0;
+    color: #7b2e28;
+    background: var(--red-soft);
+    font-weight: 600;
+}
 .timeline-score { display: inline-block; margin-left: 6px; padding: 1px 5px; border-radius: 4px; color: var(--red); background: var(--red-soft); font-size: 10px; font-weight: 650; }
 
 .incidents-card { margin-top: 10px; }

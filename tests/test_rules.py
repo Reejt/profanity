@@ -68,6 +68,22 @@ class AnalyzeTextTests(unittest.TestCase):
         self.assertEqual(analysis.summary.score, 100)
         self.assertEqual(analysis.summary.band, "severe")
 
+    def test_self_harm_encouragement_survives_common_asr_wording_variation(self):
+        contracted = analyze_text("Nobody would miss you if you're going")
+        expanded = analyze_text("Nobody would miss you if you are going")
+
+        for analysis in (contracted, expanded):
+            self.assertEqual(analysis.summary.primary_category, "self_harm_encouragement")
+            self.assertEqual(analysis.summary.score, 100)
+            self.assertEqual(analysis.incidents[0].signals[0].rule_id, "self_harm.nobody_would_miss_you")
+
+    def test_self_harm_phrase_matches_standalone_but_not_benign_continuation(self):
+        standalone = analyze_text("Nobody would miss you.")
+        benign = analyze_text("Nobody would miss you at the party.")
+
+        self.assertEqual(standalone.summary.primary_category, "self_harm_encouragement")
+        self.assertFalse(benign.incidents)
+
     def test_word_boundaries_do_not_match_substrings(self):
         analysis = analyze_text("The assistant discusses shitake mushrooms.")
 

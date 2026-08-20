@@ -11,6 +11,15 @@ from typing import Optional, Protocol, Sequence, Tuple
 from .audio import NormalizedAudio
 
 
+_FASTER_WHISPER_REQUIRED_FILES = ("config.json", "model.bin", "tokenizer.json")
+
+
+def _is_faster_whisper_model_path(path: Optional[Path]) -> bool:
+    return path is not None and path.is_dir() and all(
+        (path / filename).is_file() for filename in _FASTER_WHISPER_REQUIRED_FILES
+    )
+
+
 class ASRError(RuntimeError):
     """Base ASR error carrying stable HTTP mapping intent."""
 
@@ -152,7 +161,7 @@ class FasterWhisperASR:
         self._model_lock = Lock()
 
     def readiness(self) -> ProviderReadiness:
-        if not self.model_path.exists():
+        if not _is_faster_whisper_model_path(self.model_path):
             return ProviderReadiness(self.name, False, "Configured Faster-Whisper model path is missing.")
         try:
             importlib.import_module("faster_whisper")
@@ -170,7 +179,7 @@ class FasterWhisperASR:
         )
 
     def transcribe(self, audio: NormalizedAudio) -> Tuple[TranscriptSegment, ...]:
-        if not self.model_path.exists():
+        if not _is_faster_whisper_model_path(self.model_path):
             raise ASRUnavailableError("Configured Faster-Whisper model path is missing.")
         try:
             faster_whisper = importlib.import_module("faster_whisper")
@@ -184,7 +193,7 @@ class FasterWhisperASR:
             waveform = numpy.frombuffer(audio.pcm16, dtype=numpy.dtype("<i2")).astype(numpy.float32)
             waveform /= 32768.0
             model = self._get_model(faster_whisper)
-            segments, _ = model.transcribe(waveform, vad_filter=False)
+            segments, _ = model.transcribe(waveform, vad_filter=True)
             return tuple(
                 TranscriptSegment(
                     start_ms=max(0, int(round(segment.start * 1000))),
@@ -217,13 +226,13 @@ def create_asr_provider(provider: str = "auto", model_path: Optional[Path] = Non
     local_model = Path(model_path).expanduser() if model_path is not None else None
 
     if provider_name == "auto":
-        if local_model is not None and local_model.exists():
+        if _is_faster_whisper_model_path(local_model):
             return FasterWhisperASR(local_model)
         return PocketSphinxASR()
     if provider_name == "pocketsphinx":
         return PocketSphinxASR()
     if provider_name == "faster_whisper":
-        if local_model is None or not local_model.exists():
+        if not _is_faster_whisper_model_path(local_model):
             raise ASRUnavailableError(
                 "Faster-Whisper requires an existing local model path; remote downloads are disabled."
             )

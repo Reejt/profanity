@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass
+from threading import Lock
 from typing import Any, Callable, Mapping, Optional
 from uuid import uuid4
 
@@ -32,6 +33,7 @@ class HarmAnalysisService:
     def __init__(self, asr: Optional[ASRProvider] = None, asr_factory: Callable[[], ASRProvider] = create_asr_provider) -> None:
         self._asr = asr
         self._asr_factory = asr_factory
+        self._asr_lock = Lock()
 
     def provider_readiness(self) -> Mapping[str, Any]:
         try:
@@ -131,7 +133,8 @@ class HarmAnalysisService:
                 self._apply_prosody(payload, evidence)
                 incidents.append(payload)
         return self._response(
-            input_metadata={"kind": "audio", "duration_ms": audio.duration_ms, "sample_rate": audio.sample_rate,
+            input_metadata={"kind": "audio", "asr_provider": provider.name,
+                            "duration_ms": audio.duration_ms, "sample_rate": audio.sample_rate,
                             "source_sample_rate": audio.source_sample_rate, "source_channels": audio.source_channels},
             summary=self._audio_summary(summary_candidates), transcript=tuple(segment.to_dict() for segment in segments), incidents=incidents,
             warnings=("Audio is transcribed locally in memory; recognition quality varies by language and recording conditions.",
@@ -140,7 +143,9 @@ class HarmAnalysisService:
 
     def _get_asr(self) -> ASRProvider:
         if self._asr is None:
-            self._asr = self._asr_factory()
+            with self._asr_lock:
+                if self._asr is None:
+                    self._asr = self._asr_factory()
         return self._asr
 
     @staticmethod

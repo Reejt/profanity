@@ -2,6 +2,8 @@ import io
 import struct
 import unittest
 import wave
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event, Lock
 from unittest.mock import patch
 
 from backend.asr import ASRProcessingError, ASRUnavailableError, FakeASR, TranscriptSegment
@@ -40,6 +42,30 @@ class UnavailableASR:
 
 
 class ServiceTests(unittest.TestCase):
+    def test_lazy_asr_factory_constructs_one_provider_under_concurrency(self):
+        provider = FakeASR()
+        factory_calls = 0
+        calls_lock = Lock()
+        second_call_started = Event()
+
+        def factory():
+            nonlocal factory_calls
+            with calls_lock:
+                factory_calls += 1
+                call_number = factory_calls
+            if call_number == 1:
+                second_call_started.wait(0.2)
+            else:
+                second_call_started.set()
+            return provider
+
+        service = HarmAnalysisService(asr_factory=factory)
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            providers = list(executor.map(lambda _: service._get_asr(), range(2)))
+
+        self.assertEqual(factory_calls, 1)
+        self.assertEqual(providers, [provider, provider])
+
     def test_text_returns_the_common_self_contained_contract(self):
         payload = HarmAnalysisService().analyze_text("You are useless")
 
@@ -84,6 +110,7 @@ class ServiceTests(unittest.TestCase):
         payload = service.analyze_audio(wav_bytes(amplitude=32767))
 
         self.assertEqual(payload["input"]["kind"], "audio")
+        self.assertEqual(payload["input"]["asr_provider"], "fake")
         self.assertEqual(payload["transcript"][0]["start_ms"], 120)
         self.assertEqual(payload["incidents"][0]["start_ms"], 120)
         self.assertEqual(payload["incidents"][0]["end_ms"], 480)
@@ -103,6 +130,24 @@ class ServiceTests(unittest.TestCase):
 
         self.assertEqual(audio["summary"]["score"], direct["summary"]["score"])
         self.assertEqual(audio["summary"]["primary_category"], direct["summary"]["primary_category"])
+
+    def test_audio_asr_variation_still_creates_timed_self_harm_incident(self):
+        for transcript in (
+            "Nobody would miss you if you're going",
+            "Nobody would miss you if you are going",
+        ):
+            with self.subTest(transcript=transcript):
+                service = HarmAnalysisService(
+                    asr=FakeASR((TranscriptSegment(0, 3500, transcript, 0.8),))
+                )
+
+                payload = service.analyze_audio(wav_bytes(frames=56000))
+
+                self.assertEqual(payload["summary"]["primary_category"], "self_harm_encouragement")
+                self.assertEqual(payload["summary"]["score"], 100)
+                self.assertEqual(payload["incidents"][0]["segment_index"], 0)
+                self.assertEqual(payload["incidents"][0]["start_ms"], 0)
+                self.assertEqual(payload["incidents"][0]["end_ms"], 3500)
 
     def test_prosody_is_scoped_to_each_transcript_window(self):
         first = [32767, -32767] * 2000

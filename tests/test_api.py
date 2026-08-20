@@ -1,11 +1,14 @@
 import io
+import os
 import subprocess
 import struct
 import sys
 import unittest
 import wave
+from pathlib import Path
+from unittest.mock import patch
 
-from backend.app import create_app
+from backend.app import BASE_DIR, create_app
 from backend.asr import FakeASR, TranscriptSegment
 from backend.config import MAX_TEXT_CHARACTERS
 
@@ -54,6 +57,13 @@ class ApiTests(unittest.TestCase):
         source = script.get_data(as_text=True)
         self.assertIn("/api/v1/analyze-text", source)
         self.assertIn("/api/v1/analyze-audio", source)
+
+        stylesheet = self.client.get("/style.css")
+        self.assertEqual(stylesheet.status_code, 200)
+        self.assertIn(
+            ".timeline-item.has-incident .timeline-text",
+            stylesheet.get_data(as_text=True),
+        )
 
     def test_text_validation_and_audio_upload_errors_are_structured(self):
         for body, expected_code in (({}, "missing_text"), ({"text": ""}, "empty_text"), ({"text": ["bad"]}, "invalid_text")):
@@ -111,11 +121,33 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(response.get_json()["error"]["code"], "request_too_large")
 
     def test_module_import_and_factory_do_not_eagerly_load_asr_dependencies(self):
-        import unittest.mock
-        with unittest.mock.patch("backend.asr.importlib.import_module") as imported:
+        with patch("backend.asr.importlib.import_module") as imported:
             app = create_app()
             self.assertIsNotNone(app)
             imported.assert_not_called()
+
+    def test_app_config_selects_the_requested_asr_provider_lazily(self):
+        model_path = "/tmp/faster-whisper-small"
+        with patch("backend.app.create_asr_provider", return_value=FakeASR()) as provider_factory:
+            app = create_app({"ASR_PROVIDER": "faster_whisper", "ASR_MODEL_PATH": model_path})
+            provider_factory.assert_not_called()
+
+            response = app.test_client().get("/api/v1/health")
+
+        self.assertEqual(response.status_code, 200)
+        provider_factory.assert_called_once_with("faster_whisper", Path(model_path))
+
+    def test_app_defaults_to_auto_with_the_provisioned_small_model_path(self):
+        with patch.dict(os.environ, {}, clear=True), patch(
+            "backend.app.create_asr_provider", return_value=FakeASR()
+        ) as provider_factory:
+            app = create_app()
+            response = app.test_client().get("/api/v1/health")
+
+        self.assertEqual(response.status_code, 200)
+        provider_factory.assert_called_once_with(
+            "auto", BASE_DIR / ".models" / "faster-whisper-small"
+        )
 
     def test_fresh_module_import_does_not_import_optional_asr_dependencies(self):
         command = """

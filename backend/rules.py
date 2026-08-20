@@ -28,7 +28,11 @@ _DATA_PATH = Path(__file__).with_name("data") / "lexicon.json"
 _TARGET_PATTERN = re.compile(r"\b(?:you|u|tu|tum|aap|tujhe|tera|teri|tumhara)\b")
 _CLAUSE_BOUNDARY_PATTERN = re.compile(r"[.!?;:,\n]")
 _CONTEXT_RULES = (
-    ("self_harm_encouragement", "self_harm.nobody_would_miss_you", r"\bnobody would miss you if you were gone\b"),
+    (
+        "self_harm_encouragement",
+        "self_harm.nobody_would_miss_you",
+        r"\bnobody would miss you\b(?:\s+if\s+you(?:\s+(?:were|are)|'re)\s+(?:gone|going)|(?=\s*(?:[.!?]|$)))",
+    ),
     ("self_harm_encouragement", "self_harm.kill_yourself", r"\bkill yourself\b"),
     ("self_harm_encouragement", "self_harm.should_die", r"\byou should die\b"),
     ("threat", "threat.kill_you", r"\b(?:i am|i'm|im) going to kill you\b"),

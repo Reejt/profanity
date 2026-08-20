@@ -13,9 +13,10 @@ pip install -r requirements.txt
 pip install -r requirements-dev.txt
 ```
 
-`requirements.txt` installs Flask and the default offline PocketSphinx recognizer. Start the web app with either:
+Install the higher-quality local speech model once, then start the web app:
 
 ```bash
+python setup_asr.py
 python -m backend.app
 # or
 python backend/app.py
@@ -54,23 +55,21 @@ Canonical responses include policy/API versions, input metadata, a summary, tran
 
 Audio must be an uncompressed RIFF/WAVE file containing 16-bit PCM, mono or stereo, sampled from 8 kHz through 48 kHz, 0.25 through 120 seconds long, and no larger than 10 MiB. Accepted audio is downmixed, resampled to 16 kHz mono, validated for post-normalization silence, measured, and transcribed entirely in memory.
 
-PocketSphinx is the default local English recognizer. Hinglish accuracy is not claimed. Faster-Whisper is optional and local-only:
+The dashboard uses a local multilingual Faster-Whisper `small` model when it is available. The setup command downloads it into the git-ignored `.models/faster-whisper-small` directory:
 
 ```bash
-pip install -r requirements-whisper.txt
+python setup_asr.py
 ```
 
-Supply an already-downloaded model directory explicitly; request-time downloads are disabled:
+Model loading is lazy, the loaded model is reused across requests, and analysis never downloads a model at request time. If the local model is absent, `auto` mode falls back to PocketSphinx. Override provider selection or the model directory with environment variables when needed:
 
-```python
-from pathlib import Path
-from backend.app import create_app
-from backend.asr import FasterWhisperASR
-
-app = create_app(asr=FasterWhisperASR(Path("/absolute/path/to/model")))
+```bash
+PROFANITY_ASR_PROVIDER=faster_whisper \
+PROFANITY_ASR_MODEL_PATH=/absolute/path/to/model \
+python -m backend.app
 ```
 
-The Faster-Whisper model is initialized lazily and reused across requests.
+PocketSphinx remains the lightweight offline fallback. Its recognition quality is lower, especially for natural speech and Hinglish.
 
 ## Tests
 

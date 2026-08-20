@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from backend.asr import ASRProcessingError, ASRUnavailableError, FakeASR, TranscriptSegment
 from backend.config import MAX_INCIDENTS, MAX_TEXT_CHARACTERS
+from backend.semantic import SemanticPrediction, SemanticReadiness
 from backend.service import AnalysisError, HarmAnalysisService
 
 
@@ -41,7 +42,74 @@ class UnavailableASR:
         raise ASRUnavailableError("offline recognizer missing")
 
 
+class FakeSemanticClassifier:
+    name = "semantic"
+
+    def __init__(self, probability=0.91, abusive=True, available=True):
+        self.probability = probability
+        self.abusive = abusive
+        self.available = available
+
+    def readiness(self):
+        return SemanticReadiness(self.available, "ready" if self.available else "unavailable", model_version="test/v1", threshold=0.75)
+
+    def predict(self, text):
+        if not self.available:
+            return SemanticPrediction(False, None, None, ())
+        return SemanticPrediction(
+            True,
+            self.probability,
+            self.abusive,
+            ({"ngram": "worth", "weight": 1.2, "contribution": 0.4},),
+        )
+
+
 class ServiceTests(unittest.TestCase):
+    def test_semantic_signal_creates_moderate_incident_when_rules_have_no_harm(self):
+        service = HarmAnalysisService(semantic=FakeSemanticClassifier())
+
+        payload = service.analyze_text("Everyone would be better off without you")
+
+        self.assertEqual(payload["summary"]["primary_category"], "demeaning_insult")
+        self.assertEqual(payload["summary"]["score"], 60)
+        self.assertTrue(payload["summary"]["harm_detected"])
+        self.assertEqual(payload["incidents"][0]["signals"][0]["kind"], "semantic")
+        self.assertEqual(payload["incidents"][0]["signals"][0]["details"]["probability"], "0.91")
+        self.assertTrue(any("probability" in warning.lower() for warning in payload["warnings"]))
+
+    def test_semantic_signal_supports_but_does_not_reclassify_explicit_rules(self):
+        service = HarmAnalysisService(semantic=FakeSemanticClassifier())
+
+        payload = service.analyze_text("I am going to kill you")
+
+        self.assertEqual(payload["summary"]["primary_category"], "threat")
+        self.assertEqual(payload["summary"]["score"], 95)
+        self.assertEqual(payload["summary"]["incident_count"], 1)
+        self.assertEqual([signal["kind"] for signal in payload["incidents"][0]["signals"]], ["context", "semantic"])
+
+    def test_semantic_negative_or_unavailable_prediction_preserves_rule_result(self):
+        benign = HarmAnalysisService(semantic=FakeSemanticClassifier(probability=0.2, abusive=False)).analyze_text("Hello there")
+        unavailable = HarmAnalysisService(semantic=FakeSemanticClassifier(available=False)).analyze_text("You are useless")
+
+        self.assertEqual(benign["summary"]["score"], 0)
+        self.assertFalse(benign["incidents"])
+        self.assertEqual(unavailable["summary"]["primary_category"], "demeaning_insult")
+        self.assertEqual(unavailable["incidents"][0]["signals"][0]["kind"], "lexicon")
+        self.assertTrue(any("unavailable" in warning.lower() for warning in unavailable["warnings"]))
+
+    def test_audio_semantic_incident_receives_segment_timestamps(self):
+        service = HarmAnalysisService(
+            asr=FakeASR((TranscriptSegment(120, 480, "Everyone would be better off without you", 0.8),)),
+            semantic=FakeSemanticClassifier(),
+        )
+
+        payload = service.analyze_audio(wav_bytes())
+
+        self.assertEqual(payload["summary"]["primary_category"], "demeaning_insult")
+        self.assertEqual(payload["incidents"][0]["segment_index"], 0)
+        self.assertEqual(payload["incidents"][0]["start_ms"], 120)
+        self.assertEqual(payload["incidents"][0]["end_ms"], 480)
+
     def test_lazy_asr_factory_constructs_one_provider_under_concurrency(self):
         provider = FakeASR()
         factory_calls = 0

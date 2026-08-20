@@ -13,6 +13,7 @@ from backend.semantic import (
     SemanticTrainingError,
     train_semantic_model,
 )
+from backend.service import HarmAnalysisService
 
 
 FIXTURE = Path(__file__).parents[1] / "backend" / "data" / "semantic_demo.csv"
@@ -88,6 +89,19 @@ def test_inference_is_deterministic_and_threshold_is_applied_to_the_probability(
     assert first == second
     assert first["abusive"] == (first["abusive_probability"] >= 0.5)
     assert strict["abusive"] == (strict["abusive_probability"] >= 0.999)
+
+
+def test_trained_model_flows_through_real_service_without_promoting_benign_profanity(tmp_path: Path):
+    classifier = _trained_classifier(tmp_path)
+    service = HarmAnalysisService(semantic=classifier)
+
+    harmful = service.analyze_text("You are worthless and nobody wants you")
+    benign = service.analyze_text("This is fucking amazing")
+
+    assert harmful["summary"]["primary_category"] == "demeaning_insult"
+    assert harmful["incidents"][0]["signals"][0]["kind"] == "semantic"
+    assert benign["summary"]["primary_category"] == "ambient_profanity"
+    assert benign["summary"]["score"] == 20
 
 
 @pytest.mark.parametrize(

@@ -11,6 +11,7 @@ from unittest.mock import patch
 from backend.app import BASE_DIR, create_app
 from backend.asr import FakeASR, TranscriptSegment
 from backend.config import MAX_TEXT_CHARACTERS
+from backend.semantic import SemanticPrediction, SemanticReadiness
 
 
 def wav_bytes(frames=4000, amplitude=1000):
@@ -32,12 +33,43 @@ class ApiTests(unittest.TestCase):
         health = self.client.get("/api/v1/health")
         self.assertEqual(health.status_code, 200)
         self.assertIn("asr", health.get_json())
+        self.assertIn("semantic", health.get_json())
 
         response = self.client.post("/api/v1/analyze-text", json={"text": "You are useless"})
         self.assertEqual(response.status_code, 200)
         data = response.get_json()
         self.assertEqual(data["summary"]["abusive"], True)
         self.assertIn("analysis_id", data)
+
+    def test_configured_semantic_model_is_lazy_and_reaches_text_and_audio(self):
+        class ConfiguredSemantic:
+            name = "semantic"
+            def readiness(self):
+                return SemanticReadiness(True, "ready", model_version="test/v1", threshold=0.75)
+            def predict(self, text):
+                return SemanticPrediction(True, 0.9, True, ({"ngram": "bett", "weight": 1.0, "contribution": 0.4},))
+
+        semantic = ConfiguredSemantic()
+        with patch("backend.app.SemanticClassifier", return_value=semantic) as semantic_factory:
+            app = create_app({"SEMANTIC_MODEL_PATH": "/tmp/semantic.joblib"}, asr=FakeASR((
+                TranscriptSegment(0, 300, "Everyone would be better off without you", 0.9),
+            )))
+            semantic_factory.assert_not_called()
+
+            health = app.test_client().get("/api/v1/health")
+            text_response = app.test_client().post(
+                "/api/v1/analyze-text",
+                json={"text": "Everyone would be better off without you"},
+            )
+            audio_response = app.test_client().post(
+                "/api/v1/analyze-audio",
+                data={"audio": (io.BytesIO(wav_bytes()), "voice.wav")},
+            )
+
+        self.assertEqual(health.status_code, 200)
+        semantic_factory.assert_called_once_with(Path("/tmp/semantic.joblib"))
+        self.assertEqual(text_response.get_json()["summary"]["primary_category"], "demeaning_insult")
+        self.assertEqual(audio_response.get_json()["incidents"][0]["segment_index"], 0)
 
     def test_dashboard_shell_and_assets_are_served(self):
         page = self.client.get("/")

@@ -14,11 +14,13 @@ if __package__:
     from .asr import ASRProvider, create_asr_provider
     from .audio import MAX_AUDIO_BYTES
     from .service import AnalysisError, HarmAnalysisService, legacy_text_payload
+    from .semantic import SemanticClassifier
 else:  # Support ``python backend/app.py`` without changing package imports.
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
     from backend.asr import ASRProvider, create_asr_provider
     from backend.audio import MAX_AUDIO_BYTES
     from backend.service import AnalysisError, HarmAnalysisService, legacy_text_payload
+    from backend.semantic import SemanticClassifier
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -43,7 +45,11 @@ def _request_audio() -> bytes:
     return upload.read(MAX_AUDIO_BYTES + 1)
 
 
-def create_app(config: Optional[Mapping[str, Any]] = None, asr: Optional[ASRProvider] = None) -> Flask:
+def create_app(
+    config: Optional[Mapping[str, Any]] = None,
+    asr: Optional[ASRProvider] = None,
+    semantic: Optional[SemanticClassifier] = None,
+) -> Flask:
     """Create an app without importing or initializing an ASR model."""
     app = Flask(__name__, static_folder=str(FRONTEND_DIR), static_url_path="")
     app.config.from_mapping(
@@ -52,6 +58,10 @@ def create_app(config: Optional[Mapping[str, Any]] = None, asr: Optional[ASRProv
         ASR_MODEL_PATH=os.environ.get(
             "PROFANITY_ASR_MODEL_PATH",
             str(BASE_DIR / ".models" / "faster-whisper-small"),
+        ),
+        SEMANTIC_MODEL_PATH=os.environ.get(
+            "PROFANITY_SEMANTIC_MODEL_PATH",
+            str(BASE_DIR / ".models" / "semantic-harm.joblib"),
         ),
     )
     if config:
@@ -62,7 +72,15 @@ def create_app(config: Optional[Mapping[str, Any]] = None, asr: Optional[ASRProv
         model_path = Path(configured_path).expanduser() if configured_path else None
         return create_asr_provider(str(app.config["ASR_PROVIDER"]), model_path)
 
-    service = HarmAnalysisService(asr=asr, asr_factory=configured_asr_provider)
+    def configured_semantic_classifier() -> SemanticClassifier:
+        return SemanticClassifier(Path(str(app.config["SEMANTIC_MODEL_PATH"])).expanduser())
+
+    service = HarmAnalysisService(
+        asr=asr,
+        asr_factory=configured_asr_provider,
+        semantic=semantic,
+        semantic_factory=configured_semantic_classifier,
+    )
     app.extensions["harm_analysis_service"] = service
 
     @app.errorhandler(AnalysisError)
@@ -79,7 +97,11 @@ def create_app(config: Optional[Mapping[str, Any]] = None, asr: Optional[ASRProv
 
     @app.get("/api/v1/health")
     def health():
-        return jsonify({"status": "ok", "asr": service.provider_readiness()})
+        return jsonify({
+            "status": "ok",
+            "asr": service.provider_readiness(),
+            "semantic": service.semantic_readiness(),
+        })
 
     @app.post("/api/v1/analyze-text")
     def analyze_text():

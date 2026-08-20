@@ -10,9 +10,10 @@ from uuid import uuid4
 
 from .asr import ASRError, ASRProvider, create_asr_provider
 from .audio import AudioValidationError, ProsodyEvidence, decode_wav, segment_prosody
-from .config import API_VERSION, HARM_THRESHOLD, MAX_TEXT_CHARACTERS, POLICY_VERSION, action_for_score, band_for_score, clamp_score
+from .config import API_VERSION, CATEGORY_SCORES, HARM_THRESHOLD, MAX_TEXT_CHARACTERS, POLICY_VERSION, action_for_score, band_for_score, clamp_score
 from .contracts import Summary
 from .rules import analyze_text as analyze_rules_text
+from .semantic import SemanticClassifier
 
 
 @dataclass(frozen=True)
@@ -28,12 +29,21 @@ class AnalysisError(ValueError):
 
 
 class HarmAnalysisService:
-    """Stateless in-memory analysis service with lazy ASR provider construction."""
+    """In-memory hybrid analysis with lazy ASR and semantic model loading."""
 
-    def __init__(self, asr: Optional[ASRProvider] = None, asr_factory: Callable[[], ASRProvider] = create_asr_provider) -> None:
+    def __init__(
+        self,
+        asr: Optional[ASRProvider] = None,
+        asr_factory: Callable[[], ASRProvider] = create_asr_provider,
+        semantic: Optional[SemanticClassifier] = None,
+        semantic_factory: Callable[[], SemanticClassifier] = SemanticClassifier,
+    ) -> None:
         self._asr = asr
         self._asr_factory = asr_factory
         self._asr_lock = Lock()
+        self._semantic = semantic
+        self._semantic_factory = semantic_factory
+        self._semantic_lock = Lock()
 
     def provider_readiness(self) -> Mapping[str, Any]:
         try:
@@ -49,6 +59,23 @@ class HarmAnalysisService:
                 "provider": "unavailable",
                 "available": False,
                 "detail": "The configured ASR provider is unavailable.",
+            }
+
+    def semantic_readiness(self) -> Mapping[str, Any]:
+        try:
+            readiness = self._get_semantic().readiness()
+            if hasattr(readiness, "to_dict"):
+                return readiness.to_dict()
+            return {
+                "provider": getattr(self._semantic, "name", "semantic"),
+                "available": bool(readiness.available),
+                "detail": str(readiness.detail),
+            }
+        except Exception:
+            return {
+                "provider": "semantic",
+                "available": False,
+                "detail": "The local semantic model is unavailable.",
             }
 
     def analyze_text(self, text: object, *, missing: bool = False) -> dict[str, Any]:
@@ -71,13 +98,13 @@ class HarmAnalysisService:
         return self._analyze_text(text)
 
     def _analyze_text(self, text: str) -> dict[str, Any]:
-        analysis = analyze_rules_text(text)
+        summary, raw_incidents, analysis_warnings = self._analyze_segment(text)
         transcript = ({"start_ms": None, "end_ms": None, "text": text, "confidence": None},)
-        incidents = tuple(self._incident_payload(incident.to_dict(), None, None, None) for incident in analysis.incidents)
+        incidents = tuple(self._incident_payload(incident, None, None, None) for incident in raw_incidents)
         return self._response(
-            input_metadata={"kind": "text", "text_length": len(text)}, summary=analysis.summary.to_dict(),
+            input_metadata={"kind": "text", "text_length": len(text)}, summary=summary,
             transcript=transcript, incidents=incidents,
-            warnings=(*analysis.warnings, "This deterministic demonstration is not a calibrated moderation decision."),
+            warnings=(*analysis_warnings, "This demonstration is not a calibrated moderation decision."),
         )
 
     def analyze_audio(self, raw_audio: bytes) -> dict[str, Any]:
@@ -110,6 +137,7 @@ class HarmAnalysisService:
 
         incidents: list[dict[str, Any]] = []
         summary_candidates: list[dict[str, Any]] = []
+        analysis_warnings: list[str] = []
         for segment_index, segment in enumerate(segments):
             if len(segment.text) > MAX_TEXT_CHARACTERS:
                 raise AnalysisError(
@@ -117,19 +145,20 @@ class HarmAnalysisService:
                     f"A transcript segment exceeded {MAX_TEXT_CHARACTERS} characters.",
                     422,
                 )
-            analysis = analyze_rules_text(segment.text)
+            summary, raw_incidents, segment_warnings = self._analyze_segment(segment.text)
+            analysis_warnings.extend(segment_warnings)
             evidence = segment_prosody(audio, segment.start_ms, segment.end_ms)
-            summary_score = int(analysis.summary.score)
-            if analysis.summary.primary_category is not None and evidence.clipping_detected:
+            summary_score = int(summary["score"])
+            if summary["primary_category"] is not None and evidence.clipping_detected:
                 summary_score = clamp_score(summary_score + 5)
             summary_candidates.append({
                 "segment_index": segment_index,
                 "score": summary_score,
-                "primary_category": analysis.summary.primary_category,
-                "incident_count": analysis.summary.incident_count,
+                "primary_category": summary["primary_category"],
+                "incident_count": summary["incident_count"],
             })
-            for incident in analysis.incidents:
-                payload = self._incident_payload(incident.to_dict(), segment.start_ms, segment.end_ms, segment_index)
+            for incident in raw_incidents:
+                payload = self._incident_payload(incident, segment.start_ms, segment.end_ms, segment_index)
                 self._apply_prosody(payload, evidence)
                 incidents.append(payload)
         return self._response(
@@ -138,7 +167,8 @@ class HarmAnalysisService:
                             "source_sample_rate": audio.source_sample_rate, "source_channels": audio.source_channels},
             summary=self._audio_summary(summary_candidates), transcript=tuple(segment.to_dict() for segment in segments), incidents=incidents,
             warnings=("Audio is transcribed locally in memory; recognition quality varies by language and recording conditions.",
-                      "Prosody can strengthen an existing text finding but cannot create a harm finding."),
+                      "Prosody can strengthen an existing text finding but cannot create a harm finding.",
+                      *tuple(dict.fromkeys(analysis_warnings))),
         )
 
     def _get_asr(self) -> ASRProvider:
@@ -147,6 +177,79 @@ class HarmAnalysisService:
                 if self._asr is None:
                     self._asr = self._asr_factory()
         return self._asr
+
+    def _get_semantic(self) -> SemanticClassifier:
+        if self._semantic is None:
+            with self._semantic_lock:
+                if self._semantic is None:
+                    self._semantic = self._semantic_factory()
+        return self._semantic
+
+    def _analyze_segment(self, text: str) -> tuple[dict[str, Any], list[dict[str, Any]], tuple[str, ...]]:
+        analysis = analyze_rules_text(text)
+        summary = analysis.summary.to_dict()
+        incidents = [incident.to_dict() for incident in analysis.incidents]
+        warnings = list(analysis.warnings)
+        try:
+            prediction_value = self._get_semantic().predict(text)
+            prediction = prediction_value.to_dict() if hasattr(prediction_value, "to_dict") else dict(prediction_value)
+        except Exception:
+            prediction = {"available": False, "abusive": None}
+
+        if not prediction.get("available"):
+            warnings.append("Semantic model unavailable; deterministic rules were used.")
+            return summary, incidents, tuple(warnings)
+        if not prediction.get("abusive"):
+            return summary, incidents, tuple(warnings)
+
+        semantic_signal = self._semantic_signal(text, prediction)
+        if summary["harm_detected"] and incidents:
+            incidents[0]["signals"] = [*incidents[0]["signals"], semantic_signal]
+            incidents[0]["explanation"] += " The local semantic model supplied supporting abuse evidence."
+        else:
+            score = CATEGORY_SCORES["demeaning_insult"]
+            incidents.insert(0, {
+                "quote": text,
+                "category": "demeaning_insult",
+                "score": score,
+                "band": band_for_score(score),
+                "action": action_for_score(score),
+                "explanation": "The local semantic model detected abusive or demeaning language without requiring profanity.",
+                "signals": [semantic_signal],
+                "start": 0,
+                "end": len(text),
+            })
+            summary = Summary(
+                score=score,
+                band=band_for_score(score),
+                primary_category="demeaning_insult",
+                harm_detected=True,
+                abusive=True,
+                incident_count=int(summary["incident_count"]) + 1,
+            ).to_dict()
+        warnings.append("Semantic probability is supporting evidence and is not the policy harm score.")
+        return summary, incidents, tuple(warnings)
+
+    @staticmethod
+    def _semantic_signal(text: str, prediction: Mapping[str, Any]) -> dict[str, Any]:
+        evidence = prediction.get("evidence") or []
+        feature_summary = " | ".join(
+            f"{item.get('ngram', '')}:{float(item.get('contribution', 0.0)):.4f}"
+            for item in evidence[:5]
+        )
+        probability = float(prediction["abusive_probability"])
+        return {
+            "rule_id": "semantic.char_tfidf_logistic",
+            "kind": "semantic",
+            "matched_text": text,
+            "start": 0,
+            "end": len(text),
+            "details": {
+                "probability": str(round(probability, 6)),
+                "top_features": feature_summary,
+                "policy_version": POLICY_VERSION,
+            },
+        }
 
     @staticmethod
     def _validate_text(text: object, *, missing: bool) -> None:

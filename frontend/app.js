@@ -1,3 +1,5 @@
+const MAX_RECORDING_MS = 100000;
+
 class HarmDashboard {
     constructor() {
         this.selectedAudio = null;
@@ -10,6 +12,7 @@ class HarmDashboard {
         this.recordedChunks = [];
         this.recordStartedAt = 0;
         this.recordTimer = null;
+        this.audioLoading = false;
         this.bindEvents();
         this.updateCharacterCount();
         this.checkHealth();
@@ -92,9 +95,13 @@ class HarmDashboard {
 
     setLoading(buttonId, loading) {
         const button = this.element(buttonId);
-        button.disabled = loading || (buttonId === 'analyzeAudioButton' && !this.selectedAudio);
+        button.disabled = loading;
         button.classList.toggle('is-loading', loading);
         button.setAttribute('aria-busy', String(loading));
+    }
+
+    syncAudioControls() {
+        this.element('analyzeAudioButton').disabled = this.audioLoading || this.isRecording || !this.selectedAudio;
     }
 
     async request(url, options) {
@@ -146,16 +153,11 @@ class HarmDashboard {
             this.setStatus('audio', 'Choose a WAV file. Compressed audio is not supported in this demo.', true);
             return;
         }
-        if (file.size > 10 * 1024 * 1024) {
-            this.clearAudio();
-            this.setStatus('audio', 'The WAV file must be 10 MiB or smaller.', true);
-            return;
-        }
         this.selectedAudio = file;
         this.element('selectedFileName').textContent = file.name || 'microphone-recording.wav';
         this.element('selectedFileMeta').textContent = this.formatBytes(file.size);
         this.element('selectedFile').hidden = false;
-        this.element('analyzeAudioButton').disabled = false;
+        this.syncAudioControls();
         this.setStatus('audio', 'Audio ready to analyze.');
     }
 
@@ -163,12 +165,13 @@ class HarmDashboard {
         this.selectedAudio = null;
         this.element('audioFile').value = '';
         this.element('selectedFile').hidden = true;
-        this.element('analyzeAudioButton').disabled = true;
+        this.syncAudioControls();
         this.setStatus('audio', '');
     }
 
     async analyzeAudio() {
         if (!this.selectedAudio) return;
+        this.audioLoading = true;
         this.setLoading('analyzeAudioButton', true);
         this.setStatus('audio', 'Validating, transcribing, and analyzing audio…');
         try {
@@ -181,7 +184,9 @@ class HarmDashboard {
             this.setStatus('audio', error.message, true);
             this.showToast(error.message);
         } finally {
+            this.audioLoading = false;
             this.setLoading('analyzeAudioButton', false);
+            this.syncAudioControls();
         }
     }
 
@@ -210,11 +215,14 @@ class HarmDashboard {
             this.audioProcessor.onaudioprocess = (event) => {
                 if (!this.isRecording) return;
                 const source = event.inputBuffer.getChannelData(0);
-                const copy = new Float32Array(source.length);
-                copy.set(source);
+                const copy = source.slice();
                 this.recordedChunks.push(copy);
-                const rms = Math.sqrt(copy.reduce((sum, sample) => sum + sample * sample, 0) / Math.max(copy.length, 1));
-                this.element('recordMeter').style.width = `${Math.min(100, Math.max(3, rms * 360))}%`;
+                let squareSum = 0;
+                for (const sample of copy) squareSum += sample * sample;
+                const rms = Math.sqrt(squareSum / Math.max(copy.length, 1));
+                const meter = this.element('recordMeter');
+                const meterWidth = `${Math.min(100, Math.max(3, rms * 360))}%`;
+                if (meter.style.width !== meterWidth) meter.style.width = meterWidth;
             };
 
             this.audioSource.connect(this.audioProcessor);
@@ -225,7 +233,7 @@ class HarmDashboard {
             this.element('recordButton').textContent = 'Stop recording';
             this.element('recordButton').classList.add('is-recording');
             this.element('recordButton').closest('.record-zone').classList.add('is-recording');
-            this.element('analyzeAudioButton').disabled = true;
+            this.syncAudioControls();
             this.updateRecordingTime();
             this.recordTimer = window.setInterval(() => this.updateRecordingTime(), 250);
             this.setStatus('audio', 'Recording locally. Stop when you are finished.');
@@ -238,7 +246,7 @@ class HarmDashboard {
     updateRecordingTime() {
         const elapsed = Math.max(0, Date.now() - this.recordStartedAt);
         this.element('recordDescription').textContent = `Recording · ${this.formatTime(elapsed)}`;
-        if (elapsed >= 120000) this.stopRecording();
+        if (elapsed >= MAX_RECORDING_MS) this.stopRecording();
     }
 
     async stopRecording() {
@@ -254,6 +262,7 @@ class HarmDashboard {
             return;
         }
         const blob = this.encodeWav(chunks, sampleRate);
+        this.recordedChunks = [];
         const file = new File([blob], `microphone-${new Date().toISOString().replace(/[:.]/g, '-')}.wav`, { type: 'audio/wav' });
         this.selectAudio(file);
         this.element('recordDescription').textContent = `Recorded ${this.formatTime(elapsed)}`;
@@ -279,6 +288,7 @@ class HarmDashboard {
         this.audioProcessor = null;
         this.audioMuteNode = null;
         this.recordTimer = null;
+        this.syncAudioControls();
     }
 
     encodeWav(chunks, sampleRate) {
@@ -362,8 +372,14 @@ class HarmDashboard {
             timeline.innerHTML = '<div class="timeline-empty">No transcript was returned.</div>';
             return;
         }
+        const incidentsBySegment = new Map();
+        incidents.forEach((incident) => {
+            const key = incident.segment_index == null ? 'untimed' : incident.segment_index;
+            if (!incidentsBySegment.has(key)) incidentsBySegment.set(key, []);
+            incidentsBySegment.get(key).push(incident);
+        });
         timeline.innerHTML = transcript.map((segment, index) => {
-            const segmentIncidents = incidents.filter((incident) => incident.segment_index === index || (segment.start_ms == null && incident.segment_index == null));
+            const segmentIncidents = incidentsBySegment.get(segment.start_ms == null ? 'untimed' : index) || [];
             const highestScore = Math.max(0, ...segmentIncidents.map((incident) => Number(incident.score || 0)));
             const time = segment.start_ms == null ? (input.kind === 'text' ? 'Text input' : 'Untimed') : `${this.formatTime(segment.start_ms)}–${this.formatTime(segment.end_ms)}`;
             return `<div class="timeline-item ${segmentIncidents.length ? 'has-incident' : ''}">

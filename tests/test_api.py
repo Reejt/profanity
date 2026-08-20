@@ -36,6 +36,20 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(data["summary"]["abusive"], True)
         self.assertIn("analysis_id", data)
 
+    def test_dashboard_shell_and_assets_are_served(self):
+        page = self.client.get("/")
+        self.assertEqual(page.status_code, 200)
+        markup = page.get_data(as_text=True)
+        self.assertIn('data-dashboard="harm-analysis"', markup)
+        self.assertIn('id="textForm"', markup)
+        self.assertIn('id="audioFile"', markup)
+
+        script = self.client.get("/app.js")
+        self.assertEqual(script.status_code, 200)
+        source = script.get_data(as_text=True)
+        self.assertIn("/api/v1/analyze-text", source)
+        self.assertIn("/api/v1/analyze-audio", source)
+
     def test_text_validation_and_audio_upload_errors_are_structured(self):
         for body, expected_code in (({}, "missing_text"), ({"text": ""}, "empty_text"), ({"text": ["bad"]}, "invalid_text")):
             response = self.client.post("/api/v1/analyze-text", json=body)

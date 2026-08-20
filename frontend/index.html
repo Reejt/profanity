@@ -2,11 +2,169 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Profanity/Abuse Detector</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="A local, explainable harm and abuse analysis demo for text and WAV audio.">
+    <title>Profanity — Harm analysis</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <!-- Container and UI will be rendered by app.js -->
+    <div class="app-shell" data-dashboard="harm-analysis">
+        <aside class="sidebar" aria-label="Workspace navigation">
+            <div class="brand" aria-label="Profanity harm analysis">
+                <span class="brand-mark" aria-hidden="true">P</span>
+                <span>Profanity</span>
+            </div>
+            <nav class="nav-list" aria-label="Dashboard sections">
+                <a class="nav-item is-active" href="#analyze"><span aria-hidden="true">⌁</span>Analyze</a>
+                <a class="nav-item" href="#results"><span aria-hidden="true">◫</span>Insights</a>
+                <a class="nav-item" href="#about"><span aria-hidden="true">?</span>About</a>
+            </nav>
+            <div class="privacy-note">
+                <span class="status-dot" aria-hidden="true"></span>
+                <div><strong>Local demo</strong><span>Inputs are processed in memory and are not saved.</span></div>
+            </div>
+        </aside>
+
+        <main class="workspace">
+            <header class="page-header">
+                <div>
+                    <p class="eyebrow">Safety workspace</p>
+                    <h1>Understand harmful language</h1>
+                    <p class="lede">Analyze text or audio, then inspect what was detected, why it was flagged, and when it occurred.</p>
+                </div>
+                <div class="service-status" id="serviceStatus" role="status">
+                    <span class="status-dot" aria-hidden="true"></span><span>Checking service…</span>
+                </div>
+            </header>
+
+            <section class="card input-card" id="analyze" aria-labelledby="analyzeTitle">
+                <div class="section-heading">
+                    <div><p class="section-kicker">New analysis</p><h2 id="analyzeTitle">What would you like to review?</h2></div>
+                    <span class="privacy-chip">Not stored</span>
+                </div>
+
+                <div class="tabs" role="tablist" aria-label="Input type">
+                    <button class="tab is-active" id="textTab" type="button" role="tab" aria-selected="true" aria-controls="textPanel">Text</button>
+                    <button class="tab" id="audioTab" type="button" role="tab" aria-selected="false" aria-controls="audioPanel">Audio</button>
+                </div>
+
+                <div class="tab-panel" id="textPanel" role="tabpanel" aria-labelledby="textTab">
+                    <form id="textForm">
+                        <label class="sr-only" for="inputText">Text to analyze</label>
+                        <textarea id="inputText" maxlength="20000" placeholder="Paste a message, conversation excerpt, or comment…"></textarea>
+                        <div class="composer-footer">
+                            <div class="example-row" aria-label="Example inputs">
+                                <span>Try an example</span>
+                                <button class="text-link example-button" type="button" data-example="This is fucking amazing">Ambient profanity</button>
+                                <button class="text-link example-button" type="button" data-example="Nobody would miss you if you were gone">Self-harm encouragement</button>
+                            </div>
+                            <span id="charCount">0 / 20,000</span>
+                        </div>
+                        <div class="form-actions">
+                            <p class="field-status" id="textStatus" aria-live="polite"></p>
+                            <button class="button button-primary" id="analyzeTextButton" type="submit"><span>Analyze text</span><span aria-hidden="true">→</span></button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="tab-panel" id="audioPanel" role="tabpanel" aria-labelledby="audioTab" hidden>
+                    <div class="audio-grid">
+                        <label class="upload-zone" id="uploadZone" for="audioFile">
+                            <span class="audio-icon" aria-hidden="true">↑</span>
+                            <strong>Upload a WAV recording</strong>
+                            <span>Drop it here or choose a file</span>
+                            <small>PCM16 · mono or stereo · 8–48 kHz · up to 120 seconds</small>
+                            <input id="audioFile" type="file" accept=".wav,audio/wav">
+                        </label>
+
+                        <div class="record-zone">
+                            <span class="audio-icon record-icon" aria-hidden="true">●</span>
+                            <strong>Record from your microphone</strong>
+                            <span id="recordDescription">Capture a short sample as WAV</span>
+                            <div class="record-meter" aria-hidden="true"><span id="recordMeter"></span></div>
+                            <button class="button button-secondary" id="recordButton" type="button">Start recording</button>
+                        </div>
+                    </div>
+                    <div class="selected-file" id="selectedFile" hidden>
+                        <div><span class="file-icon" aria-hidden="true">♪</span><div><strong id="selectedFileName"></strong><span id="selectedFileMeta"></span></div></div>
+                        <button class="icon-button" id="clearAudioButton" type="button" aria-label="Remove selected audio">×</button>
+                    </div>
+                    <div class="form-actions audio-actions">
+                        <p class="field-status" id="audioStatus" aria-live="polite"></p>
+                        <button class="button button-primary" id="analyzeAudioButton" type="button" disabled><span>Analyze audio</span><span aria-hidden="true">→</span></button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="results" id="results" aria-labelledby="resultsTitle">
+                <div class="results-header">
+                    <div><p class="section-kicker">Latest result</p><h2 id="resultsTitle">Analysis overview</h2></div>
+                    <span class="analysis-id" id="analysisId"></span>
+                </div>
+
+                <div class="empty-state card" id="emptyState">
+                    <div class="empty-illustration" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+                    <h3>Your insights will appear here</h3>
+                    <p>Run an analysis to see risk level, detected categories, evidence, and the audio timeline.</p>
+                </div>
+
+                <div id="resultContent" hidden>
+                    <div class="metric-grid">
+                        <article class="metric-card card risk-card">
+                            <div class="metric-label">Risk score</div>
+                            <div class="risk-display"><strong id="riskScore">0</strong><span>/100</span></div>
+                            <div class="score-track"><span id="scoreBar"></span></div>
+                            <span class="risk-badge" id="riskBand">None</span>
+                        </article>
+                        <article class="metric-card card">
+                            <div class="metric-label">Primary category</div>
+                            <strong class="metric-value" id="primaryCategory">No harm detected</strong>
+                            <span class="metric-note" id="harmVerdict">No review required</span>
+                        </article>
+                        <article class="metric-card card">
+                            <div class="metric-label">Incidents</div>
+                            <strong class="metric-value metric-number" id="incidentCount">0</strong>
+                            <span class="metric-note" id="incidentNote">No evidence found</span>
+                        </article>
+                        <article class="metric-card card">
+                            <div class="metric-label">Suggested action</div>
+                            <strong class="metric-value" id="suggestedAction">Allow</strong>
+                            <span class="metric-note">Based on the highest-risk incident</span>
+                        </article>
+                    </div>
+
+                    <div class="insight-grid">
+                        <article class="card chart-card">
+                            <div class="card-heading"><div><p class="section-kicker">Distribution</p><h3>Detected categories</h3></div></div>
+                            <div class="category-chart" id="categoryChart"></div>
+                        </article>
+
+                        <article class="card timeline-card">
+                            <div class="card-heading"><div><p class="section-kicker">Sequence</p><h3>What was said and when</h3></div></div>
+                            <div class="timeline" id="timeline"></div>
+                        </article>
+                    </div>
+
+                    <article class="card incidents-card">
+                        <div class="card-heading">
+                            <div><p class="section-kicker">Evidence</p><h3>Detected incidents</h3></div>
+                            <span class="count-badge" id="incidentBadge">0 items</span>
+                        </div>
+                        <div class="incident-list" id="incidentList"></div>
+                    </article>
+
+                    <details class="card details-card">
+                        <summary>Analysis notes and limitations</summary>
+                        <ul id="warningsList"></ul>
+                    </details>
+                </div>
+            </section>
+
+            <footer id="about"><strong>Profanity</strong> is the presentation name. This demo focuses on explainable harm and abuse signals—not simply counting swear words.</footer>
+        </main>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
     <script src="app.js"></script>
 </body>
 </html>

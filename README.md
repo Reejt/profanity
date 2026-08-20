@@ -21,6 +21,8 @@ python -m backend.app
 python backend/app.py
 ```
 
+Open `http://127.0.0.1:5000` to use the responsive dashboard. It supports canonical text analysis, WAV upload, browser microphone recording, risk/category summaries, evidence cards, and timestamped transcript insights. Microphone recordings are encoded as PCM16 WAV in the browser before they are sent to the local Flask process.
+
 Analyze text from the compatibility CLI:
 
 ```bash
@@ -43,7 +45,7 @@ Text input is limited to 20,000 characters and serialized incidents are capped a
 - `GET /api/v1/health` reports service status and ASR readiness.
 - `POST /api/v1/analyze-text` accepts a JSON object such as `{"text":"You are useless"}` and returns the canonical versioned analysis.
 - `POST /api/v1/analyze-audio` accepts multipart field `audio` and returns the same summary/incident contract plus timestamped transcript segments.
-- `POST /api/detect` is the legacy text facade used by the existing frontend and older Python-shaped clients. Missing or blank text remains a clean result.
+- `POST /api/detect` is the legacy text facade retained for older Python-shaped clients. Missing or blank text remains a clean result.
 - `POST /api/analyze-audio` is the legacy nested audio response facade.
 
 Canonical responses include policy/API versions, input metadata, a summary, transcript, explainable incidents and signals, aggregate insights, and limitations warnings. Errors use `{"error":{"code":"...","message":"..."}}` with stable HTTP status codes.

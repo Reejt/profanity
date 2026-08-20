@@ -21,6 +21,20 @@ def _error_response(code: str, message: str, status_code: int):
     return jsonify({"error": {"code": code, "message": message}}), status_code
 
 
+def _request_text() -> tuple[object, bool]:
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        raise AnalysisError("invalid_json", "Request body must be a JSON object.", 400)
+    return body.get("text"), "text" not in body
+
+
+def _request_audio() -> bytes:
+    upload = request.files.get("audio")
+    if upload is None or not upload.filename:
+        raise AnalysisError("missing_audio", "Multipart form field 'audio' is required.", 400)
+    return upload.read(MAX_AUDIO_BYTES + 1)
+
+
 def create_app(config: Optional[Mapping[str, Any]] = None, asr: Optional[ASRProvider] = None) -> Flask:
     """Create an app without importing or initializing an ASR model."""
     app = Flask(__name__, static_folder=str(FRONTEND_DIR), static_url_path="")
@@ -48,32 +62,22 @@ def create_app(config: Optional[Mapping[str, Any]] = None, asr: Optional[ASRProv
 
     @app.post("/api/v1/analyze-text")
     def analyze_text():
-        body = request.get_json(silent=True)
-        if not isinstance(body, dict):
-            raise AnalysisError("invalid_json", "Request body must be a JSON object.", 400)
-        return jsonify(service.analyze_text(body.get("text"), missing="text" not in body))
+        text, missing = _request_text()
+        return jsonify(service.analyze_text(text, missing=missing))
 
     @app.post("/api/v1/analyze-audio")
     def analyze_audio():
-        upload = request.files.get("audio")
-        if upload is None or not upload.filename:
-            raise AnalysisError("missing_audio", "Multipart form field 'audio' is required.", 400)
-        return jsonify(service.analyze_audio(upload.read()))
+        return jsonify(service.analyze_audio(_request_audio()))
 
     @app.post("/api/detect")
     def legacy_detect():
-        body = request.get_json(silent=True)
-        if not isinstance(body, dict):
-            raise AnalysisError("invalid_json", "Request body must be a JSON object.", 400)
-        canonical = service.analyze_text(body.get("text"), missing="text" not in body)
+        text, missing = _request_text()
+        canonical = service.analyze_text(text, missing=missing)
         return jsonify(legacy_text_payload(canonical))
 
     @app.post("/api/analyze-audio")
     def legacy_audio():
-        upload = request.files.get("audio")
-        if upload is None or not upload.filename:
-            raise AnalysisError("missing_audio", "Multipart form field 'audio' is required.", 400)
-        canonical = service.analyze_audio(upload.read())
+        canonical = service.analyze_audio(_request_audio())
         return jsonify({"analysis": {"abusive": canonical["summary"]["abusive"], "score": canonical["summary"]["score"], "result": canonical}})
 
     @app.get("/<path:filename>")

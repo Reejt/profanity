@@ -208,8 +208,3 @@ def create_asr_provider(provider: str = "auto", model_path: Optional[Path] = Non
             )
         return FasterWhisperASR(local_model)
     raise ASRUnavailableError("Unknown ASR provider: {}.".format(provider))
-
-
-def provider_readiness(provider: ASRProvider) -> ProviderReadiness:
-    """Expose a common readiness report for application health endpoints."""
-    return provider.readiness()

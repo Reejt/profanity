@@ -9,7 +9,8 @@ from uuid import uuid4
 
 from .asr import ASRError, ASRProvider, create_asr_provider
 from .audio import AudioValidationError, NormalizedAudio, decode_wav
-from .config import API_VERSION, POLICY_VERSION, action_for_score, band_for_score, clamp_score
+from .config import API_VERSION, HARM_THRESHOLD, POLICY_VERSION, action_for_score, band_for_score, clamp_score
+from .contracts import Summary
 from .rules import analyze_text as analyze_rules_text
 
 
@@ -34,10 +35,11 @@ class HarmAnalysisService:
 
     def provider_readiness(self) -> Mapping[str, Any]:
         try:
-            readiness = self._get_asr().readiness()
+            provider = self._get_asr()
+            readiness = provider.readiness()
             if hasattr(readiness, "to_dict"):
                 return readiness.to_dict()
-            return {"provider": getattr(self._get_asr(), "name", "unknown"), "available": readiness.available, "detail": readiness.detail}
+            return {"provider": getattr(provider, "name", "unknown"), "available": readiness.available, "detail": readiness.detail}
         except ASRError as error:
             return {"provider": "unavailable", "available": False, "detail": error.message}
 
@@ -118,11 +120,18 @@ class HarmAnalysisService:
     @staticmethod
     def _audio_summary(incidents: list[dict[str, Any]]) -> dict[str, Any]:
         if not incidents:
-            return {"score": 0, "band": "none", "primary_category": None, "harm_detected": False, "abusive": False, "incident_count": 0}
+            return Summary(0, "none", None, False, False, 0).to_dict()
         primary = max(incidents, key=lambda item: (int(item["score"]), -int(item["segment_index"])))
         score = int(primary["score"])
-        return {"score": score, "band": band_for_score(score), "primary_category": primary["category"],
-                "harm_detected": score >= 40, "abusive": score >= 40, "incident_count": len(incidents)}
+        harm_detected = score >= HARM_THRESHOLD
+        return Summary(
+            score=score,
+            band=band_for_score(score),
+            primary_category=primary["category"],
+            harm_detected=harm_detected,
+            abusive=harm_detected,
+            incident_count=len(incidents),
+        ).to_dict()
 
     @staticmethod
     def _response(*, input_metadata: Mapping[str, Any], summary: Mapping[str, Any], transcript: tuple[dict[str, Any], ...], incidents: tuple[dict[str, Any], ...] | list[dict[str, Any]], warnings: tuple[str, ...]) -> dict[str, Any]:

@@ -10,7 +10,6 @@ import re
 from typing import Iterable, Mapping, Sequence
 
 from .config import (
-    CATEGORY_PRECEDENCE,
     CATEGORY_SCORES,
     HARM_THRESHOLD,
     POLICY_VERSION,

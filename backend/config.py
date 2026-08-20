@@ -17,12 +17,6 @@ CATEGORY_SCORES = {
     "self_harm_encouragement": 100,
 }
 
-# Higher values deterministically win when multiple rules match one input.
-CATEGORY_PRECEDENCE = tuple(
-    sorted(CATEGORY_SCORES, key=CATEGORY_SCORES.__getitem__, reverse=True)
-)
-
-
 def clamp_score(score: int) -> int:
     """Constrain externally visible scores to the policy's 0-100 range."""
     return max(0, min(100, int(score)))

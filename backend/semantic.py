@@ -16,7 +16,7 @@ from typing import Any, Dict, Mapping, Optional, Sequence
 
 
 ARTIFACT_VERSION = "semantic-harm/v1"
-DEFAULT_THRESHOLD = 0.75
+DEFAULT_THRESHOLD = 0.55
 DEFAULT_MODEL_PATH = Path(__file__).resolve().parent.parent / ".models" / "semantic-harm.joblib"
 
 
@@ -218,12 +218,14 @@ def train_semantic_model(
     train_features = vectorizer.fit_transform(train_texts)
     classifier = LogisticRegression(
         class_weight="balanced",
+        C=2.0,
         max_iter=1_000,
         random_state=random_state,
         solver="liblinear",
     )
     classifier.fit(train_features, train_labels)
-    holdout_predictions = classifier.predict(vectorizer.transform(holdout_texts))
+    holdout_probabilities = classifier.predict_proba(vectorizer.transform(holdout_texts))[:, 1]
+    holdout_predictions = [int(probability >= threshold) for probability in holdout_probabilities]
     metrics = {
         "accuracy": round(float(accuracy_score(holdout_labels, holdout_predictions)), 4),
         "precision": round(float(precision_score(holdout_labels, holdout_predictions, zero_division=0)), 4),
@@ -244,6 +246,7 @@ def train_semantic_model(
             "class_counts": {"clean": labels.count(0), "abusive": labels.count(1)},
             "random_state": random_state,
             "ngram_range": [3, 5],
+            "regularization_c": 2.0,
         },
     }
     destination = Path(artifact_path)

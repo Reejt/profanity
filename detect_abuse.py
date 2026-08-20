@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compatibility CLI and Python facade over the deterministic text service."""
+"""Compatibility CLI and Python facade over the local hybrid text service."""
 
 from __future__ import annotations
 
@@ -16,11 +16,11 @@ _DETECTOR_CACHE: dict[tuple[str, int], HarmAnalysisService] = {}
 
 
 def get_detector(model_name: str = DEFAULT_MODEL, device: int = -1) -> HarmAnalysisService:
-    """Return the deterministic detector, rejecting obsolete model/device knobs."""
+    """Return the local detector, rejecting obsolete model/device knobs."""
     if model_name != DEFAULT_MODEL:
-        raise ValueError("Custom model names are unsupported; this facade uses deterministic-rules-v1.")
+        raise ValueError("Custom model names are unsupported; this facade uses the local hybrid service.")
     if device != -1:
-        raise ValueError("Device selection is unsupported by the deterministic rules detector.")
+        raise ValueError("Device selection is unsupported by the local hybrid detector.")
     key = (model_name, device)
     if key not in _DETECTOR_CACHE:
         _DETECTOR_CACHE[key] = HarmAnalysisService()
@@ -91,7 +91,7 @@ def _normalize_prediction(prediction) -> List[Dict]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Detect abuse with local deterministic rules.")
+    parser = argparse.ArgumentParser(description="Detect abuse with local rules and semantic evidence.")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--text", "-t", nargs="+", help="Text(s) to analyze.")
     group.add_argument("--input-file", "-i", help="Input file with one text per line.")

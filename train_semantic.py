@@ -7,7 +7,7 @@ import argparse
 import json
 from pathlib import Path
 
-from backend.semantic import DEFAULT_MODEL_PATH, SemanticTrainingError, train_semantic_model
+from backend.semantic import DEFAULT_MODEL_PATH, DEFAULT_THRESHOLD, SemanticTrainingError, train_semantic_model
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -20,7 +20,7 @@ def main() -> None:
     )
     parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET, help="CSV with text,label columns.")
     parser.add_argument("--output", type=Path, default=DEFAULT_MODEL_PATH, help="Trusted local artifact path.")
-    parser.add_argument("--threshold", type=float, default=0.75, help="Inference threshold stored in the artifact.")
+    parser.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD, help="Inference threshold stored in the artifact.")
     parser.add_argument("--test-size", type=float, default=0.2, help="Stratified evaluation fraction.")
     parser.add_argument("--seed", type=int, default=42, help="Deterministic split and model seed.")
     args = parser.parse_args()

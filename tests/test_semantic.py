@@ -40,7 +40,9 @@ def _trained_classifier(tmp_path: Path) -> SemanticClassifier:
     report = train_semantic_model(FIXTURE, artifact, test_size=0.25, random_state=19)
     assert report["artifact_version"] == ARTIFACT_VERSION
     assert report["threshold"] == 0.5
-    assert report["train_rows"] + report["holdout_rows"] == 80
+    with FIXTURE.open(newline="", encoding="utf-8") as source:
+        expected_rows = sum(1 for _ in csv.DictReader(source))
+    assert report["train_rows"] + report["holdout_rows"] == expected_rows
     assert report["holdout_rows"] > 0
     return SemanticClassifier(artifact, threshold=0.5)
 
@@ -55,6 +57,19 @@ def test_training_creates_versioned_character_ngram_artifact_with_stratified_hol
     assert readiness["provider"] == "semantic"
     assert readiness["model_version"] == ARTIFACT_VERSION
     assert readiness["threshold"] == 0.5
+
+
+def test_training_metrics_use_the_artifact_threshold(tmp_path: Path):
+    report = train_semantic_model(
+        FIXTURE,
+        tmp_path / "strict-model.joblib",
+        threshold=1.0,
+        random_state=19,
+    )
+
+    assert report["threshold"] == 1.0
+    assert report["metrics"]["recall"] == 0.0
+    assert report["metrics"]["f1"] == 0.0
 
 
 def test_prediction_returns_probability_threshold_decision_and_weighted_ngram_evidence(tmp_path: Path):

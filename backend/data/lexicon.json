@@ -1,8 +1,27 @@
 {
-  "version": "2026.1",
+  "version": "2026.3",
   "categories": {
     "profanity": {
-      "terms": ["fuck", "fucking", "shit", "damn", "bhenchod", "madarchod"]
+      "terms": [
+        "fuck", "fucking", "fucked", "fucker", "fuckers", "fucks", "fuckin",
+        "motherfucker", "motherfuckers", "motherfucking",
+        "shit", "shitty", "shite", "bullshit", "bullshitting", "horseshit", "shitshow",
+        "shithead", "shitheads", "dipshit", "dipshits",
+        "damn", "goddamn", "asshole", "assholes", "dumbass", "dumbasses",
+        "wanker", "wankers", "son of a bitch", "dickhead", "dickheads", "fuckwit", "fuckwits",
+        "crap", "crappy", "arse",
+        "f*ck", "f*cked", "f*cking", "f**k", "sh*t", "s**t", "sh!t", "bullsh*t", "bullsh!t",
+        "bhenchod", "madarchod",
+        "मादरचोद", "मादर चोद", "मदरचोद", "बहनचोद", "बहन चोद",
+        "भेंचोद", "भैंचोद", "भेनचोद", "बेनचोद",
+        "चूतिया", "चुतिया", "चूतिये", "चूतिए", "चुतिये", "चुतिए", "चूतियो", "चूतियों",
+        "गांडू", "गाँडू", "गांडुओं", "गांडूओं",
+        "भोसड़ीके", "भोसड़ी के", "भोसडीके", "भोसडी के",
+        "माँ की चूत", "मां की चूत", "भड़वा", "भड़वे", "भड़वों", "भडवा", "भडवे",
+        "बकचोद", "बकचोदी", "हरामी", "हरामज़ादा", "हरामजादा", "हरामज़ादे", "हरामजादे",
+        "चोदना", "चोदता", "चोदती", "चोदते", "रंडी के बच्चे", "रंडी की औलाद",
+        "फ़क", "फ़किंग", "फकिंग", "शिट"
+      ]
     },
     "demeaning_insult": {
       "terms": ["idiot", "useless", "stupid", "loser", "chutiya", "gandu"]

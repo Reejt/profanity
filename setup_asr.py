@@ -5,9 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-
-DEFAULT_MODEL = "small"
-DEFAULT_OUTPUT = Path(__file__).resolve().parent / ".models" / "faster-whisper-small"
+from backend.asr import ASR_MODELS_DIR, DEFAULT_ASR_MODEL
 
 
 def provision_model(model: str, output: Path) -> Path:
@@ -26,10 +24,11 @@ def provision_model(model: str, output: Path) -> Path:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", default=DEFAULT_MODEL)
-    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--model", default=DEFAULT_ASR_MODEL)
+    parser.add_argument("--output", type=Path)
     arguments = parser.parse_args()
-    provision_model(arguments.model, arguments.output)
+    output = arguments.output or ASR_MODELS_DIR / f"faster-whisper-{arguments.model.rsplit('/', 1)[-1]}"
+    provision_model(arguments.model, output)
 
 
 if __name__ == "__main__":

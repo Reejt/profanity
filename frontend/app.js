@@ -18,6 +18,7 @@ class HarmDashboard {
         this.audioSelectionVersion = 0;
         this.bindEvents();
         this.updateCharacterCount();
+        this.selectSection();
     }
 
     element(id) {
@@ -25,6 +26,7 @@ class HarmDashboard {
     }
 
     bindEvents() {
+        window.addEventListener('hashchange', () => this.selectSection(true));
         this.element('textTab').addEventListener('click', () => this.selectTab('text'));
         this.element('audioTab').addEventListener('click', () => this.selectTab('audio'));
         this.element('textForm').addEventListener('submit', (event) => this.analyzeText(event));
@@ -56,6 +58,26 @@ class HarmDashboard {
             });
         });
         uploadZone.addEventListener('drop', (event) => this.selectAudio(event.dataTransfer.files[0]));
+    }
+
+    selectSection(focus = false) {
+        const section = window.location.hash.slice(1);
+        const architectureSelected = section === 'architecture';
+        this.element('architecture').hidden = !architectureSelected;
+        this.element('analyze').hidden = architectureSelected;
+        this.element('results').hidden = architectureSelected;
+        this.element('pageTitle').textContent = architectureSelected ? 'System architecture' : 'Harm analysis';
+        document.querySelectorAll('.nav-item').forEach((link) => {
+            const active = link.hash === (architectureSelected ? '#architecture' : section === 'results' ? '#results' : '#analyze');
+            link.classList.toggle('is-active', active);
+            if (active) link.setAttribute('aria-current', 'page');
+            else link.removeAttribute('aria-current');
+        });
+        if (focus) {
+            this.element('pageTitle').focus({ preventScroll: true });
+            if (section === 'results') this.element('results').scrollIntoView();
+            else window.scrollTo(0, 0);
+        }
     }
 
     selectTab(tabName) {
@@ -128,7 +150,7 @@ class HarmDashboard {
             const result = await this.request('/api/v1/analyze-text', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ text })
+                body: JSON.stringify({ text, ...this.submissionContext() })
             });
             this.renderResult(result);
             this.setStatus('text', 'Analysis complete.');
@@ -140,7 +162,18 @@ class HarmDashboard {
         }
     }
 
-    selectAudio(file) {
+    submissionContext() {
+        const personField = this.element('flagPerson');
+        const person = personField.value.trim();
+        personField.value = '';
+        return {
+            source: this.element('flagSource').value.trim(),
+            context: this.element('flagChannel').value.trim(),
+            person,
+        };
+    }
+
+    selectAudio(file, source = 'wav') {
         if (!file) return;
         const isWav = file.type === 'audio/wav' || file.type === 'audio/x-wav' || file.name.toLowerCase().endsWith('.wav');
         if (!isWav) {
@@ -149,6 +182,7 @@ class HarmDashboard {
             return;
         }
         this.selectedAudio = file;
+        this.audioInputSource = source;
         this.audioSelectionVersion += 1;
         this.element('selectedFileName').textContent = file.name || 'microphone-recording.wav';
         this.element('selectedFileMeta').textContent = this.formatBytes(file.size);
@@ -169,6 +203,7 @@ class HarmDashboard {
     async analyzeAudio() {
         if (!this.selectedAudio) return;
         const audio = this.selectedAudio;
+        const inputSource = this.audioInputSource;
         const selectionVersion = this.audioSelectionVersion;
         this.audioLoading = true;
         this.setLoading('analyzeAudioButton', true);
@@ -176,6 +211,8 @@ class HarmDashboard {
         try {
             const formData = new FormData();
             formData.append('audio', audio, audio.name || 'microphone-recording.wav');
+            formData.append('input_source', inputSource);
+            for (const [key, value] of Object.entries(this.submissionContext())) formData.append(key, value);
             const result = await this.request('/api/v1/analyze-audio', { method: 'POST', body: formData });
             if (selectionVersion !== this.audioSelectionVersion) return;
             this.renderResult(result);
@@ -279,7 +316,7 @@ class HarmDashboard {
         const blob = this.encodeWav(outputChunks, outputRate);
         this.recordedChunks = [];
         const file = new File([blob], `microphone-${new Date().toISOString().replace(/[:.]/g, '-')}.wav`, { type: 'audio/wav' });
-        this.selectAudio(file);
+        this.selectAudio(file, 'microphone');
         this.element('recordDescription').textContent = `Recorded ${this.formatTime(elapsed)}`;
     }
 

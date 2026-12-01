@@ -1,3 +1,5 @@
+import csv
+from pathlib import Path
 import unittest
 
 from backend.config import MAX_INCIDENTS, MAX_TEXT_CHARACTERS
@@ -95,6 +97,59 @@ class AnalyzeTextTests(unittest.TestCase):
 
         self.assertEqual(analysis.summary.primary_category, "directed_profanity")
         self.assertEqual(analysis.incidents[0].quote, "f.u.c.k")
+
+    def test_devanagari_profanity_preserves_original_spans_and_stays_ambient(self):
+        for quote in ("चू\u200dतिया", "बहन-चोद", "भोसड़ी के", "फ़क"):
+            with self.subTest(quote=quote):
+                text = f"अभी किसी ने {quote} कहा।"
+                analysis = analyze_text(text)
+                self.assertEqual(len(analysis.incidents), 1)
+                incident = analysis.incidents[0]
+                self.assertEqual(incident.category, "ambient_profanity")
+                self.assertEqual(text[incident.start:incident.end], quote)
+                self.assertEqual(incident.quote, quote)
+                self.assertFalse(analysis.summary.harm_detected)
+
+    def test_lexical_profanity_checks_unicode_boundaries_and_unambiguous_usage(self):
+        for text in (
+            "गांडूष का वर्णन किताब में है।",
+            "यह शब्द चूतियापन है।",
+            "चूतिया समुदाय के इतिहास पर किताब लिखी गई।",
+            "मेरा साला घर आया।",
+            "उसका चेहरा फक पड़ गया।",
+            "A mother-of-pearl shell",
+            "A harmless bullsh*tter identifier",
+        ):
+            with self.subTest(text=text):
+                self.assertFalse(analyze_text(text).incidents)
+
+    def test_english_compounds_and_explicit_masks_are_reported_as_written(self):
+        for quote in ("bullshit", "sh1tshow", "f*ck", "son of a bitch"):
+            with self.subTest(quote=quote):
+                analysis = analyze_text(f"Someone said {quote} during the show.")
+                self.assertEqual([incident.quote for incident in analysis.incidents], [quote])
+                self.assertFalse(analysis.summary.harm_detected)
+
+    def test_ambiguous_profanity_uses_context_and_preserves_evidence(self):
+        dataset = Path(__file__).resolve().parents[1] / "backend/data/profanity_context_dev.csv"
+        with dataset.open(encoding="utf-8", newline="") as handle:
+            for row in csv.DictReader(handle):
+                with self.subTest(case=row["id"]):
+                    text = row["text"]
+                    analysis = analyze_text(text)
+                    quote = row["expected_quote"]
+                    expected = [(quote, row["expected_category"])] if quote else []
+                    self.assertEqual(
+                        [(incident.quote, incident.category) for incident in analysis.incidents],
+                        expected,
+                    )
+                    for incident in analysis.incidents:
+                        self.assertEqual(text[incident.start:incident.end], quote)
+
+    def test_multiple_context_cues_do_not_duplicate_a_profanity_incident(self):
+        analysis = analyze_text("He's an arrogant prick who pushed past everybody.")
+        self.assertEqual([incident.quote for incident in analysis.incidents], ["prick"])
+        self.assertEqual(analysis.summary.score, 50)
 
     def test_unicode_apostrophe_preserves_context_match_quote(self):
         analysis = analyze_text("I\u2019m going to hurt you")

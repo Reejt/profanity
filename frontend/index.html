@@ -17,24 +17,36 @@
             <nav class="nav-list" aria-label="Dashboard sections">
                 <a class="nav-item is-active" href="#analyze"><span aria-hidden="true">⌁</span>Analyze</a>
                 <a class="nav-item" href="#results"><span aria-hidden="true">◫</span>Insights</a>
+                <a class="nav-item" href="#architecture"><span aria-hidden="true">◇</span>System Architecture</a>
+                <a class="nav-item" href="/flags.html"><span aria-hidden="true">⚑</span>Flag dashboard</a>
             </nav>
         </aside>
 
         <main class="workspace">
             <header class="page-header">
-                <h1>Harm analysis</h1>
+                <h1 id="pageTitle" tabindex="-1">Harm analysis</h1>
             </header>
 
             <section class="card input-card" id="analyze" aria-labelledby="analyzeTitle">
                 <div class="section-heading">
                     <div><p class="section-kicker">New analysis</p><h2 id="analyzeTitle">What would you like to review?</h2></div>
-                    <span class="privacy-chip">Not stored</span>
+                    <span class="privacy-chip">Local flag history</span>
                 </div>
 
                 <div class="tabs" role="tablist" aria-label="Input type">
                     <button class="tab is-active" id="textTab" type="button" role="tab" aria-selected="true" aria-controls="textPanel">Text</button>
                     <button class="tab" id="audioTab" type="button" role="tab" aria-selected="false" aria-controls="audioPanel">Audio</button>
                 </div>
+
+                <details class="flag-context">
+                    <summary>Source and attribution</summary>
+                    <p>Detected excerpts appear in the local flag dashboard. Add a person only when the same author or speaker can be attributed to the entire input.</p>
+                    <div class="capture-fields">
+                        <label>Source <input id="flagSource" maxlength="64" placeholder="e.g. Slack or Zoom"></label>
+                        <label>Channel or call <input id="flagChannel" maxlength="96" placeholder="Optional"></label>
+                        <label>Author or speaker for this analysis <input id="flagPerson" maxlength="96" placeholder="Unknown if left blank"></label>
+                    </div>
+                </details>
 
                 <div class="tab-panel" id="textPanel" role="tabpanel" aria-labelledby="textTab">
                     <form id="textForm">
@@ -147,6 +159,40 @@
                 </div>
             </section>
 
+            <section id="architecture" aria-labelledby="architectureTitle" hidden>
+                <div class="architecture-intro">
+                    <p class="section-kicker">System &amp; models</p>
+                    <h2 id="architectureTitle">How the analysis works</h2>
+                    <p>Text and speech meet in one local analysis pipeline. Rules define severity; machine learning adds evidence.</p>
+                    <span class="privacy-chip">Local inference · No hosted model calls</span>
+                </div>
+
+                <article class="card architecture-card" aria-labelledby="pipelineTitle">
+                    <div class="card-heading"><div><p class="section-kicker">System architecture</p><h3 id="pipelineTitle">From input to explainable insights</h3></div></div>
+                    <div class="architecture-inputs">
+                        <div class="architecture-node"><span class="section-kicker">Text path</span><h3>Message or comment</h3><p>Browser → Flask API → text validation<br>Up to 20,000 characters</p></div>
+                        <div class="architecture-node"><span class="section-kicker">Audio path</span><h3>WAV upload or microphone</h3><p>Validate PCM16 WAV → normalize to 16 kHz mono → local speech recognition → timestamped text</p></div>
+                    </div>
+                    <div class="architecture-arrow" aria-label="Both paths feed the analysis service">↓ <span>Text / transcript segments</span></div>
+                    <div class="architecture-boundary">
+                        <p class="section-kicker">Python · Harm analysis service</p>
+                        <div class="architecture-inputs">
+                            <div class="architecture-node"><span class="architecture-tag">Rules</span><h3>Lexical &amp; contextual detection</h3><p>Reviewed patterns identify profanity, insults, harassment, identity attacks, threats, and self-harm encouragement.</p></div>
+                            <div class="architecture-node"><span class="architecture-tag">Machine learning</span><h3>Multilingual abuse evidence</h3><p>A local classifier adds evidence for insults, threats, and identity attacks.</p></div>
+                        </div>
+                        <div class="architecture-arrow" aria-label="Evidence feeds the scoring policy">↓ <span>Combine evidence</span></div>
+                        <div class="architecture-node architecture-policy"><h3>Deterministic scoring policy</h3><p>Fixed category scores → bounded supporting signals → risk band and suggested action. Audio clipping can add a bounded segment-level signal.</p></div>
+                    </div>
+                    <div class="architecture-arrow" aria-label="Policy produces the dashboard result">↓ <span>Versioned JSON response</span></div>
+                    <div class="architecture-node architecture-output"><h3>Dashboard insights</h3><p>Risk score · category distribution · incident evidence · transcript timeline · limitations</p></div>
+                </article>
+
+                <div class="architecture-models">
+                    <article class="card architecture-card"><p class="section-kicker">Speech model</p><h3>Faster-Whisper Turbo</h3><p>The demo transcribes speech locally. In auto mode, it can use Whisper Small or PocketSphinx if Turbo is unavailable.</p><p class="architecture-note">The harm detector analyzes the resulting transcript.</p></article>
+                    <article class="card architecture-card"><p class="section-kicker">Abuse classifier</p><h3>Multilingual Toxicity Small</h3><p>Runs on the local CPU. It checks each supported category at a threshold of 0.5.</p><p class="architecture-note">The demo reports incomplete coverage and uses rules if the model cannot evaluate a segment.</p></article>
+                </div>
+                <article class="card architecture-card"><p class="section-kicker">Interpretation</p><h3>How the policy scores findings</h3><p>Risk bands: none 0–19, low 20–39, moderate 40–64, high 65–84, severe 85–100. A score of 40 or more flags harm. The classifier can support a finding from the rules or add a moderate finding for review.</p><p class="architecture-note">The demo can miss context and flag harmless language. Speech recognition errors can affect findings. Review the evidence before acting.</p></article>
+            </section>
         </main>
     </div>
 

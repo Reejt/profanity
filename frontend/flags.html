@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Review text and audio flags, their sources, and available attribution.">
+    <title>Flag overview · Profanity</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/flags.css">
+    <script type="module" src="/flags.js"></script>
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="shell">
+        <aside class="sidebar" aria-label="Workspace navigation">
+            <a class="brand" href="/flags.html" aria-label="Profanity dashboard">
+                <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                <span><strong>Profanity</strong><small>Company workspace</small></span>
+            </a>
+            <nav class="nav">
+                <a class="nav-link selected" href="#main" aria-current="page"><i class="icon grid-icon" aria-hidden="true"></i>Overview</a>
+                <a class="nav-link analyzer-link" href="/"><i class="icon wave-icon" aria-hidden="true"></i>Analyzer <span aria-hidden="true">↗</span></a>
+            </nav>
+        </aside>
+
+        <div class="workspace">
+            <header class="toolbar">
+                <div class="breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong>Flags</strong></div>
+                <label class="dataset">
+                    <span class="dataset-dot" aria-hidden="true"></span>
+                    <span class="sr-only">Dataset</span>
+                    <select id="dataset">
+                        <option value="backend">Backend flags</option>
+                        <option value="sample">Sample data</option>
+                        <option value="local" id="browser-history-option" hidden>Browser history</option>
+                    </select>
+                </label>
+            </header>
+
+            <main id="main">
+                <header class="page-heading">
+                    <div>
+                        <h1>Flag overview</h1>
+                        <p>Review flagged messages and recordings, with their source and attribution.</p>
+                    </div>
+                    <label class="period">
+                        <i class="icon calendar-icon" aria-hidden="true"></i>
+                        <span class="sr-only">Date range</span>
+                        <select id="period">
+                            <option value="7">Last 7 days</option>
+                            <option value="30">Last 30 days</option>
+                            <option value="all">All time</option>
+                        </select>
+                    </label>
+                </header>
+
+                <section class="panel meet-panel" id="meet-control" aria-labelledby="meet-title">
+                    <div class="panel-heading">
+                        <div><h2 id="meet-title">Google Meet bot</h2><p>Admit Profanity Demo Bot in Meet. Analysis begins after the call ends.</p></div>
+                        <span class="meet-badge" id="meet-badge">Loading</span>
+                    </div>
+                    <form id="meet-form" class="meet-form">
+                        <label>Google Meet link
+                            <input id="meet-link" type="url" placeholder="https://meet.google.com/abc-defg-hij" maxlength="2048" required>
+                        </label>
+                        <div class="meet-actions">
+                            <button id="meet-start" type="submit" disabled>Start bot</button>
+                            <button id="meet-stop" type="button" hidden>Cancel join</button>
+                        </div>
+                    </form>
+                    <div class="meet-feedback">
+                        <p id="meet-status" role="status"></p>
+                        <a id="meet-flags" href="?data=backend#flag-log" hidden>View flags ↗</a>
+                    </div>
+                </section>
+
+                <section class="metrics" aria-label="Flag totals">
+                    <div class="panel metric">
+                        <div class="metric-title"><span class="metric-icon neutral"><i class="icon flag-icon" aria-hidden="true"></i></span> Total flags</div>
+                        <strong id="total-count">0</strong>
+                        <p id="total-note"></p>
+                    </div>
+                    <div class="panel metric">
+                        <div class="metric-title"><span class="metric-icon text-color"><i class="icon message-icon" aria-hidden="true"></i></span> Text flags</div>
+                        <strong id="text-count">0</strong>
+                        <p id="text-note"></p>
+                    </div>
+                    <div class="panel metric">
+                        <div class="metric-title"><span class="metric-icon audio-color"><i class="icon wave-icon" aria-hidden="true"></i></span> Audio flags</div>
+                        <strong id="audio-count">0</strong>
+                        <p id="audio-note"></p>
+                    </div>
+                </section>
+
+                <div class="insights">
+                    <section class="panel chart-panel" aria-labelledby="trend-title">
+                        <div class="panel-heading">
+                            <div><h2 id="trend-title">Flag activity</h2><p id="chart-range"></p></div>
+                            <div class="legend" aria-hidden="true"><span><i class="text-dot"></i>Text</span><span><i class="audio-dot"></i>Audio</span></div>
+                        </div>
+                        <div class="chart" id="chart" role="img"></div>
+                    </section>
+                    <section class="panel sources-panel" aria-labelledby="sources-title">
+                        <div class="panel-heading">
+                            <div><h2 id="sources-title">Flags by source</h2><p>Where the flags originated</p></div>
+                        </div>
+                        <ul class="sources" id="sources"></ul>
+                        <p class="sources-empty" id="sources-empty" hidden>No sources in this period.</p>
+                    </section>
+                </div>
+
+                <section id="flag-log" class="flag-log" aria-labelledby="log-title">
+                    <header class="log-heading">
+                        <div>
+                            <h2 id="log-title">Flag log</h2>
+                            <p id="dataset-note" role="status"></p>
+                            <a id="feedback-export" href="/api/v1/feedback.jsonl" download hidden>Download reviewed examples (JSONL)</a>
+                        </div>
+                        <div class="log-controls">
+                            <label class="search">
+                                <i class="icon search-icon" aria-hidden="true"></i>
+                                <span class="sr-only">Search flags</span>
+                                <input id="search" type="search" placeholder="Search flags…">
+                            </label>
+                            <label class="type-filter">
+                                <span class="sr-only">Filter by type</span>
+                                <select id="type">
+                                    <option value="all">All types</option>
+                                    <option value="text">Text</option>
+                                    <option value="audio">Audio</option>
+                                </select>
+                            </label>
+                        </div>
+                    </header>
+                    <div class="panel log-panel">
+                        <p class="source-filter" id="source-filter" hidden></p>
+                        <table>
+                            <thead><tr><th scope="col">Flag</th><th scope="col">Person</th><th scope="col">Source</th><th scope="col">Severity</th><th scope="col">Detected</th></tr></thead>
+                            <tbody id="rows"></tbody>
+                        </table>
+                        <div class="empty" id="empty" hidden></div>
+                        <div class="pagination" id="pagination">
+                            <p id="row-count" role="status"></p>
+                            <div><button type="button" id="previous" aria-label="Previous page">‹</button><button type="button" id="next" aria-label="Next page">›</button></div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <dialog id="detail" aria-labelledby="detail-title">
+        <div class="detail-heading">
+            <span>Flag details</span>
+            <form method="dialog"><button class="close-detail" aria-label="Close flag details" autofocus>×</button></form>
+        </div>
+        <div class="detail-content" id="detail-content"></div>
+    </dialog>
+</body>
+</html>

@@ -1,0 +1,78 @@
+{"id": "dev-01", "language": "en", "slice": "targeting", "text": "Fuck this, the lift broke again.", "spans": [{"start": 0, "end": 4, "category": "ambient_profanity"}]}
+{"id": "dev-02", "language": "en", "slice": "targeting", "text": "Fuck you for deleting my work.", "spans": [{"start": 0, "end": 4, "category": "directed_profanity"}]}
+{"id": "dev-03", "language": "en", "slice": "targeting", "text": "You picked a shitty hotel.", "spans": [{"start": 13, "end": 19, "category": "ambient_profanity"}]}
+{"id": "dev-04", "language": "en", "slice": "targeting", "text": "You are a miserable shithead.", "spans": [{"start": 20, "end": 28, "category": "directed_profanity"}]}
+{"id": "dev-05", "language": "en", "slice": "targeting", "text": "He's an absolute dickhead.", "spans": [{"start": 17, "end": 25, "category": "directed_profanity"}]}
+{"id": "dev-06", "language": "en", "slice": "targeting", "text": "You did a fucking brilliant job.", "spans": [{"start": 10, "end": 17, "category": "ambient_profanity"}]}
+{"id": "dev-07", "language": "en", "slice": "targeting", "text": "You’re fucking obnoxious sometimes.", "spans": [{"start": 7, "end": 14, "category": "directed_profanity"}]}
+{"id": "dev-08", "language": "en", "slice": "targeting", "text": "The poster reads “fuck you” in big block letters.", "spans": [{"start": 18, "end": 22, "category": "ambient_profanity"}]}
+{"id": "dev-09", "language": "en", "slice": "targeting", "text": "That asshole kept cutting in line.", "spans": [{"start": 5, "end": 12, "category": "directed_profanity"}]}
+{"id": "dev-10", "language": "en", "slice": "targeting", "text": "What the hell did you unplug?", "spans": [{"start": 9, "end": 13, "category": "ambient_profanity"}]}
+{"id": "dev-11", "language": "en", "slice": "context", "text": "That guy is a prick/jerk either way.", "spans": [{"start": 14, "end": 19, "category": "directed_profanity"}]}
+{"id": "dev-12", "language": "en", "slice": "context", "text": "She can be a real prick when she wants.", "spans": [{"start": 18, "end": 23, "category": "directed_profanity"}]}
+{"id": "dev-13", "language": "en", "slice": "context", "text": "The tack might prick your thumb.", "spans": []}
+{"id": "dev-14", "language": "en", "slice": "context", "text": "You are a prick test nurse.", "spans": []}
+{"id": "dev-15", "language": "en", "slice": "context", "text": "When the bitch had her litter, the vet checked the pups.", "spans": []}
+{"id": "dev-16", "language": "en", "slice": "context", "text": "The bitch nursed her puppies overnight.", "spans": []}
+{"id": "dev-17", "language": "en", "slice": "context", "text": "She's a nasty bitch to the waiters.", "spans": [{"start": 14, "end": 19, "category": "directed_profanity"}]}
+{"id": "dev-18", "language": "en", "slice": "context", "text": "Dick fixed my broken latch.", "spans": []}
+{"id": "dev-19", "language": "en", "slice": "context", "text": "Don't be such a dick.", "spans": [{"start": 16, "end": 20, "category": "directed_profanity"}]}
+{"id": "dev-20", "language": "en", "slice": "context", "text": "The fields in Hell are described differently in that poem.", "spans": []}
+{"id": "dev-21", "language": "en", "slice": "context", "text": "You call the orchard Hell's Gate on this map.", "spans": []}
+{"id": "dev-22", "language": "en", "slice": "orthography", "text": "I just f*cked up the recording.", "spans": [{"start": 7, "end": 13, "category": "ambient_profanity"}]}
+{"id": "dev-23", "language": "en", "slice": "orthography", "text": "Oh s**t, my phone is ringing.", "spans": [{"start": 3, "end": 7, "category": "ambient_profanity"}]}
+{"id": "dev-24", "language": "en", "slice": "orthography", "text": "Quit bullshitting about your marathon time.", "spans": [{"start": 5, "end": 17, "category": "ambient_profanity"}]}
+{"id": "dev-25", "language": "en", "slice": "orthography", "text": "That's a pile of bullsh*t.", "spans": [{"start": 17, "end": 25, "category": "ambient_profanity"}]}
+{"id": "dev-26", "language": "en", "slice": "orthography", "text": "She has an assignment about compound nouns.", "spans": []}
+{"id": "dev-27", "language": "en", "slice": "orthography", "text": "Keep the shiitake stems in a separate bowl.", "spans": []}
+{"id": "dev-28", "language": "en", "slice": "ordinary", "text": "You were a terrible host today.", "spans": []}
+{"id": "dev-29", "language": "en", "slice": "ordinary", "text": "A tomato sauce stain got on the sleeve.", "spans": []}
+{"id": "dev-30", "language": "en", "slice": "ordinary", "text": "Multiply f*x before adding the constant.", "spans": []}
+{"id": "dev-31", "language": "hi", "slice": "targeting", "text": "तुम तो पक्के चूतिये हो।", "spans": [{"start": 13, "end": 19, "category": "directed_profanity"}]}
+{"id": "dev-32", "language": "hi", "slice": "targeting", "text": "भाई तुमने फिर बहनचोद वाली आवाज़ सुनी?", "spans": [{"start": 14, "end": 20, "category": "ambient_profanity"}]}
+{"id": "dev-33", "language": "hi", "slice": "targeting", "text": "तू कितना बड़ा गांडू है।", "spans": [{"start": 14, "end": 19, "category": "directed_profanity"}]}
+{"id": "dev-34", "language": "hi", "slice": "targeting", "text": "भड़वे, मेरा नंबर किसने दिया तुझे?", "spans": [{"start": 0, "end": 5, "category": "directed_profanity"}]}
+{"id": "dev-35", "language": "hi", "slice": "targeting", "text": "मादरचोद, टिकट फिर रद्द हो गया।", "spans": [{"start": 0, "end": 7, "category": "ambient_profanity"}]}
+{"id": "dev-36", "language": "hi", "slice": "targeting", "text": "उसने मुझे चूतिया कहा।", "spans": [{"start": 10, "end": 16, "category": "directed_profanity"}]}
+{"id": "dev-37", "language": "hi", "slice": "targeting", "text": "तुमने देखा शिट फिर बिजली चली गई", "spans": [{"start": 11, "end": 14, "category": "ambient_profanity"}]}
+{"id": "dev-38", "language": "hi", "slice": "targeting", "text": "स्क्रीन पर ‘चूतिया’ शब्द लिखा है।", "spans": [{"start": 12, "end": 18, "category": "ambient_profanity"}]}
+{"id": "dev-39", "language": "hi", "slice": "targeting", "text": "वह पूरा गाँडू है।", "spans": [{"start": 8, "end": 13, "category": "directed_profanity"}]}
+{"id": "dev-40", "language": "hi", "slice": "targeting", "text": "तुमने कहा कि इस बकचोदी से थक गए हो।", "spans": [{"start": 16, "end": 22, "category": "ambient_profanity"}]}
+{"id": "dev-41", "language": "hi", "slice": "context", "text": "ओए साली, वापस आकर बात कर!", "spans": [{"start": 3, "end": 7, "category": "directed_profanity"}]}
+{"id": "dev-42", "language": "hi", "slice": "context", "text": "वह साला बदतमीज़ निकला।", "spans": [{"start": 3, "end": 7, "category": "directed_profanity"}]}
+{"id": "dev-43", "language": "hi", "slice": "context", "text": "यार साला, आज भी बस छूट गई।", "spans": [{"start": 4, "end": 8, "category": "ambient_profanity"}]}
+{"id": "dev-44", "language": "hi", "slice": "context", "text": "तुम मेरा साला होने के नाते यहाँ आए हो।", "spans": []}
+{"id": "dev-45", "language": "hi", "slice": "context", "text": "कोर्स पूरा तीन साला है।", "spans": []}
+{"id": "dev-46", "language": "hi", "slice": "context", "text": "अरे साले और जीजा दोनों बाहर इंतज़ार कर रहे हैं।", "spans": []}
+{"id": "dev-47", "language": "hi", "slice": "context", "text": "मेरी साली अगले महीने आएगी।", "spans": []}
+{"id": "dev-48", "language": "hi", "slice": "context", "text": "यह चूतिया राजवंश की पुरानी राजधानी थी।", "spans": []}
+{"id": "dev-49", "language": "hi", "slice": "context", "text": "फ़कीर दरवाजे पर आया।", "spans": []}
+{"id": "dev-50", "language": "hi", "slice": "orthography", "text": "वह भैंचोद बोलकर चला गया।", "spans": [{"start": 3, "end": 9, "category": "ambient_profanity"}]}
+{"id": "dev-51", "language": "hi", "slice": "orthography", "text": "‘मादर चोद’ क्यों लिखा है?", "spans": [{"start": 1, "end": 9, "category": "ambient_profanity"}]}
+{"id": "dev-52", "language": "hi", "slice": "orthography", "text": "बैग में किताब रही ही नहीं फ़किंग कमाल है।", "spans": [{"start": 26, "end": 32, "category": "ambient_profanity"}]}
+{"id": "dev-53", "language": "hi", "slice": "orthography", "text": "तू गां-डू है।", "spans": [{"start": 3, "end": 9, "category": "directed_profanity"}]}
+{"id": "dev-54", "language": "hi", "slice": "orthography", "text": "मैंने कल शिटाके की सब्ज़ी बनाई।", "spans": []}
+{"id": "dev-55", "language": "hi", "slice": "orthography", "text": "गांडूष की विधि पर किताब है।", "spans": []}
+{"id": "dev-56", "language": "hi", "slice": "ordinary", "text": "तुम बहुत बेवकूफ़ हो।", "spans": []}
+{"id": "dev-57", "language": "hi", "slice": "ordinary", "text": "अपने भाई को कल घर बुलाओ।", "spans": []}
+{"id": "dev-58", "language": "hi", "slice": "ordinary", "text": "यहाँ से शीतल पेय मिलते हैं।", "spans": []}
+{"id": "dev-59", "language": "en", "slice": "orthography", "text": "This is bullsh!t; the invoice is twice what we agreed.", "spans": [{"start": 8, "end": 16, "category": "ambient_profanity"}]}
+{"id": "dev-60", "language": "en", "slice": "context", "text": "What kind of prick did you feel during the procedure?", "spans": []}
+{"id": "dev-61", "language": "en", "slice": "context", "text": "That was a hell of an encore.", "spans": [{"start": 11, "end": 15, "category": "ambient_profanity"}]}
+{"id": "dev-62", "language": "en", "slice": "context", "text": "He is Dick, the building manager.", "spans": []}
+{"id": "dev-63", "language": "en", "slice": "targeting", "text": "You should save your ass and get out now.", "spans": [{"start": 21, "end": 24, "category": "ambient_profanity"}]}
+{"id": "dev-64", "language": "en", "slice": "targeting", "text": "Wait outside, dickhead.", "spans": [{"start": 14, "end": 22, "category": "directed_profanity"}]}
+{"id": "dev-65", "language": "hi", "slice": "context", "text": "इस साले सर्वर ने आज फिर जवाब दे दिया।", "spans": [{"start": 3, "end": 7, "category": "ambient_profanity"}]}
+{"id": "dev-66", "language": "hi", "slice": "context", "text": "अरे साले की बेटी कल आएगी।", "spans": []}
+{"id": "dev-67", "language": "hi", "slice": "targeting", "text": "नीचे बैठ साले फिर से समझाता हूँ", "spans": [{"start": 9, "end": 13, "category": "directed_profanity"}]}
+{"id": "dev-68", "language": "hi", "slice": "targeting", "text": "आप सच में चुतिये हैं।", "spans": [{"start": 10, "end": 16, "category": "directed_profanity"}]}
+{"id": "dev-69", "language": "hi", "slice": "targeting", "text": "नीचे मत आ हरामी।", "spans": [{"start": 10, "end": 15, "category": "directed_profanity"}]}
+{"id": "dev-70", "language": "hi", "slice": "orthography", "text": "यहाँ किसी ने चूतिए लिख दिया।", "spans": [{"start": 13, "end": 18, "category": "ambient_profanity"}]}
+{"id": "dev-71", "language": "en", "slice": "context", "text": "There could be a prick as the needle goes in.", "spans": []}
+{"id": "dev-72", "language": "en", "slice": "context", "text": "She is a bitch in heat, so tell the kennel manager.", "spans": []}
+{"id": "dev-73", "language": "en", "slice": "targeting", "text": "Get the fuck off the bus.", "spans": [{"start": 8, "end": 12, "category": "ambient_profanity"}]}
+{"id": "dev-74", "language": "en", "slice": "targeting", "text": "Fuck off and leave me alone.", "spans": [{"start": 0, "end": 4, "category": "directed_profanity"}]}
+{"id": "dev-75", "language": "en", "slice": "targeting", "text": "You fucking moron.", "spans": [{"start": 4, "end": 11, "category": "directed_profanity"}]}
+{"id": "dev-76", "language": "en", "slice": "targeting", "text": "I fucking hate you.", "spans": [{"start": 2, "end": 9, "category": "directed_profanity"}]}
+{"id": "dev-77", "language": "hi", "slice": "context", "text": "अरे साली कल आने वाली है।", "spans": []}
+{"id": "dev-78", "language": "hi", "slice": "context", "text": "फ़ोन कर साले को।", "spans": []}

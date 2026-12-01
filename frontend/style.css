@@ -300,10 +300,42 @@ textarea:focus { border-color: #a7bce4; box-shadow: 0 0 0 3px rgba(47, 111, 237,
 .details-card summary { cursor: pointer; color: var(--muted); font-size: 12px; font-weight: 570; }
 .details-card ul { margin: 13px 0 2px; padding-left: 18px; color: var(--muted); font-size: 11px; }
 .details-card li + li { margin-top: 5px; }
+.flag-context { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+.flag-context summary { width: fit-content; cursor: pointer; font-weight: 600; }
+.flag-context p { margin: 8px 0 10px; }
+.capture-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px; }
+.capture-fields label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; }
+.capture-fields input { width: 100%; min-height: 38px; border: 1px solid var(--line-strong); border-radius: 7px; padding: 6px 9px; color: var(--ink); }
 
 .toast { position: fixed; right: 22px; bottom: 22px; z-index: 20; max-width: 360px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 8px; color: white; background: #323230; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16); font-size: 12px; }
 
 @keyframes record-pulse { 50% { transform: scale(1.12); box-shadow: 0 0 0 5px rgba(182, 62, 53, 0.08); } }
+
+.architecture-intro { margin-bottom: 24px; }
+.architecture-intro h2 { font-size: 28px; }
+.architecture-intro > p:not(.section-kicker) { max-width: 640px; margin: 12px 0 18px; color: var(--muted); }
+.architecture-card { padding: 24px; margin-bottom: 16px; }
+.architecture-card > p:not(.section-kicker) { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
+.architecture-inputs, .architecture-models { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.architecture-card > .architecture-inputs { margin-top: 22px; }
+.architecture-node { padding: 20px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface-soft); }
+.architecture-node p { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
+.architecture-arrow { display: flex; justify-content: center; align-items: center; gap: 10px; padding: 14px 0; color: var(--accent); font-size: 24px; }
+.architecture-arrow span { color: var(--muted); font-size: 12px; }
+.architecture-boundary { padding: 20px; border: 1px dashed #b5c7ea; border-radius: 10px; background: var(--accent-soft); }
+.architecture-boundary > .section-kicker { margin-bottom: 14px; }
+.architecture-tag { display: inline-block; margin-bottom: 10px; color: var(--accent); font-size: 11px; font-weight: 650; }
+.architecture-policy { background: white; }
+.architecture-output { text-align: center; border-color: #b7d9c7; background: var(--green-soft); }
+.architecture-card .architecture-note { padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; }
+.nav-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (max-width: 760px) {
+    .architecture-inputs, .architecture-models { grid-template-columns: 1fr; }
+    .architecture-card { padding: 18px; }
+    .architecture-boundary { padding: 14px; }
+    .nav-list { flex-wrap: wrap; }
+}
 
 @media (max-width: 1020px) {
     .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -312,7 +344,7 @@ textarea:focus { border-color: #a7bce4; box-shadow: 0 0 0 3px rgba(47, 111, 237,
 
 @media (max-width: 760px) {
     :root { --sidebar: 0px; }
-    .sidebar { position: static; width: 100%; height: 54px; padding: 8px 14px; flex-direction: row; align-items: center; border-right: 0; border-bottom: 1px solid var(--line); }
+    .sidebar { position: static; width: 100%; padding: 8px 14px; flex-direction: row; flex-wrap: wrap; gap: 8px; align-items: center; border-right: 0; border-bottom: 1px solid var(--line); }
     .brand { padding: 0; }
     .nav-list { display: flex; margin: 0 0 0 auto; }
     .nav-item { min-height: 32px; padding: 5px 8px; }

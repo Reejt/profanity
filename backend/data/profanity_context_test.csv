@@ -1,0 +1,22 @@
+id,language,text,expected_quote,expected_category
+test-01,en,Quit acting like a prick in front of the guests.,prick,directed_profanity
+test-02,en,Why did you call me a prick in the group chat?,prick,directed_profanity
+test-03,en,You are an arrogant prick.,prick,directed_profanity
+test-04,en,What a smug prick.,prick,directed_profanity
+test-05,en,He’s a PRICK to everyone on the crew.,PRICK,directed_profanity
+test-06,en,Don't prick your finger on the pin.,,
+test-07,en,"That was a prick of conscience, nothing more.",,
+test-08,en,Prick a few holes in the tart shell.,,
+test-09,en,The nurse said I would feel a prick on my arm.,,
+test-10,en,You are a prick test technician at the clinic.,,
+test-11,en,The new thorn can prick even through a glove.,,
+test-12,hi,"ओए साले, वापस कर मेरी किताब!",साले,directed_profanity
+test-13,hi,तुम तो साला हमेशा बीच में बोलते हो।,साला,directed_profanity
+test-14,hi,"साला, लिफ़्ट फिर बंद हो गई।",साला,ambient_profanity
+test-15,hi,"अरे, साले, बात सुन पहले!",साले,directed_profanity
+test-16,hi,आज मेरा साला अपनी बहन से मिलने आया।,,
+test-17,hi,यह तीन साला पाठ्यक्रम नए छात्रों के लिए है।,,
+test-18,hi,जीजा और साला स्टेशन पर मिलेंगे।,,
+test-19,hi,वह अपने साले के साथ मैच देखने जा रहा है।,,
+test-20,hi,वह कौन है? साला या चचेरा भाई?,,
+test-21,hi,बोर्ड पर ‘साला’ शब्द का अर्थ लिखो।,,

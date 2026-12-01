@@ -1,0 +1,64 @@
+{"id": "source-en-91856-obscene", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "91856", "source_label": "obscene", "spans": [{"start": 15, "end": 21, "category": "ambient_profanity"}, {"start": 208, "end": 213, "category": "ambient_profanity"}]}
+{"id": "source-en-19292-obscene", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "19292", "source_label": "obscene", "spans": [{"start": 57, "end": 60, "category": "ambient_profanity"}]}
+{"id": "source-en-52716-obscene", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "52716", "source_label": "obscene", "spans": [{"start": 238, "end": 242, "category": "ambient_profanity"}]}
+{"id": "source-en-79149-obscene", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "79149", "source_label": "obscene", "spans": []}
+{"id": "source-en-50713-obscene", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "50713", "source_label": "obscene", "spans": [{"start": 6, "end": 10, "category": "ambient_profanity"}]}
+{"id": "source-en-36248-obscene", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "36248", "source_label": "obscene", "spans": []}
+{"id": "source-en-86988-obscene", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "86988", "source_label": "obscene", "spans": [{"start": 95, "end": 100, "category": "ambient_profanity"}]}
+{"id": "source-en-34606-obscene", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "34606", "source_label": "obscene", "spans": [{"start": 43, "end": 47, "category": "ambient_profanity"}, {"start": 157, "end": 161, "category": "ambient_profanity"}]}
+{"id": "source-en-26038-obscene", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "26038", "source_label": "obscene", "spans": [{"start": 50, "end": 54, "category": "ambient_profanity"}]}
+{"id": "source-en-57986-obscene", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "57986", "source_label": "obscene", "spans": [{"start": 37, "end": 41, "category": "directed_profanity"}, {"start": 65, "end": 69, "category": "directed_profanity"}]}
+{"id": "source-en-52444-obscene", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "52444", "source_label": "obscene", "spans": [{"start": 0, "end": 4, "category": "ambient_profanity"}]}
+{"id": "source-en-93994-obscene", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "93994", "source_label": "obscene", "spans": [{"start": 181, "end": 185, "category": "ambient_profanity"}]}
+{"id": "source-en-64258-obscene", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "64258", "source_label": "obscene", "spans": [{"start": 135, "end": 139, "category": "ambient_profanity"}]}
+{"id": "source-en-27971-obscene", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "27971", "source_label": "obscene", "spans": [{"start": 94, "end": 98, "category": "ambient_profanity"}]}
+{"id": "source-en-63511-obscene", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "63511", "source_label": "obscene", "spans": []}
+{"id": "source-en-68504-obscene", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "68504", "source_label": "obscene", "spans": [{"start": 318, "end": 321, "category": "ambient_profanity"}]}
+{"id": "source-en-55109-zero-obscenity", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "55109", "source_label": "zero obscenity", "spans": []}
+{"id": "source-en-77237-zero-obscenity", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "77237", "source_label": "zero obscenity", "spans": []}
+{"id": "source-en-75050-zero-obscenity", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "75050", "source_label": "zero obscenity", "spans": []}
+{"id": "source-en-78927-zero-obscenity", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "78927", "source_label": "zero obscenity", "spans": []}
+{"id": "source-en-72461-zero-obscenity", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "72461", "source_label": "zero obscenity", "spans": []}
+{"id": "source-en-32474-zero-obscenity", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "32474", "source_label": "zero obscenity", "spans": []}
+{"id": "source-en-10619-zero-obscenity", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "10619", "source_label": "zero obscenity", "spans": []}
+{"id": "source-en-18083-zero-obscenity", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "18083", "source_label": "zero obscenity", "spans": []}
+{"id": "source-en-60068-zero-obscenity", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "60068", "source_label": "zero obscenity", "spans": []}
+{"id": "source-en-68375-zero-obscenity", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "68375", "source_label": "zero obscenity", "spans": []}
+{"id": "source-en-84000-zero-obscenity", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "84000", "source_label": "zero obscenity", "spans": []}
+{"id": "source-en-10252-zero-obscenity", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "10252", "source_label": "zero obscenity", "spans": []}
+{"id": "source-en-12268-zero-obscenity", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "12268", "source_label": "zero obscenity", "spans": []}
+{"id": "source-en-88815-zero-obscenity", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "88815", "source_label": "zero obscenity", "spans": []}
+{"id": "source-en-33505-zero-obscenity", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "33505", "source_label": "zero obscenity", "spans": []}
+{"id": "source-en-30488-zero-obscenity", "language": "en", "slice": "source", "source": "civil_comments", "source_id": "30488", "source_label": "zero obscenity", "spans": []}
+{"id": "source-hi-242-toxic-original", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "242", "source_label": "toxic original", "spans": [{"start": 0, "end": 5, "category": "directed_profanity"}]}
+{"id": "source-hi-242-neutral-rewrite", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "242", "source_label": "neutral rewrite", "spans": []}
+{"id": "source-hi-574-toxic-original", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "574", "source_label": "toxic original", "spans": []}
+{"id": "source-hi-574-neutral-rewrite", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "574", "source_label": "neutral rewrite", "spans": []}
+{"id": "source-hi-169-toxic-original", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "169", "source_label": "toxic original", "spans": []}
+{"id": "source-hi-169-neutral-rewrite", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "169", "source_label": "neutral rewrite", "spans": []}
+{"id": "source-hi-199-toxic-original", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "199", "source_label": "toxic original", "spans": []}
+{"id": "source-hi-199-neutral-rewrite", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "199", "source_label": "neutral rewrite", "spans": []}
+{"id": "source-hi-550-toxic-original", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "550", "source_label": "toxic original", "spans": [{"start": 3, "end": 7, "category": "directed_profanity"}]}
+{"id": "source-hi-550-neutral-rewrite", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "550", "source_label": "neutral rewrite", "spans": []}
+{"id": "source-hi-99-toxic-original", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "99", "source_label": "toxic original", "spans": [{"start": 0, "end": 5, "category": "directed_profanity"}, {"start": 16, "end": 21, "category": "ambient_profanity"}]}
+{"id": "source-hi-99-neutral-rewrite", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "99", "source_label": "neutral rewrite", "spans": []}
+{"id": "source-hi-129-toxic-original", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "129", "source_label": "toxic original", "spans": [{"start": 0, "end": 7, "category": "directed_profanity"}]}
+{"id": "source-hi-129-neutral-rewrite", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "129", "source_label": "neutral rewrite", "spans": []}
+{"id": "source-hi-72-toxic-original", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "72", "source_label": "toxic original", "spans": []}
+{"id": "source-hi-72-neutral-rewrite", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "72", "source_label": "neutral rewrite", "spans": []}
+{"id": "source-hi-79-toxic-original", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "79", "source_label": "toxic original", "spans": []}
+{"id": "source-hi-79-neutral-rewrite", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "79", "source_label": "neutral rewrite", "spans": []}
+{"id": "source-hi-89-toxic-original", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "89", "source_label": "toxic original", "spans": [{"start": 21, "end": 28, "category": "directed_profanity"}]}
+{"id": "source-hi-89-neutral-rewrite", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "89", "source_label": "neutral rewrite", "spans": []}
+{"id": "source-hi-121-toxic-original", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "121", "source_label": "toxic original", "spans": [{"start": 0, "end": 13, "category": "directed_profanity"}, {"start": 60, "end": 65, "category": "directed_profanity"}]}
+{"id": "source-hi-121-neutral-rewrite", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "121", "source_label": "neutral rewrite", "spans": []}
+{"id": "source-hi-135-toxic-original", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "135", "source_label": "toxic original", "spans": [{"start": 28, "end": 35, "category": "directed_profanity"}]}
+{"id": "source-hi-135-neutral-rewrite", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "135", "source_label": "neutral rewrite", "spans": []}
+{"id": "source-hi-522-toxic-original", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "522", "source_label": "toxic original", "spans": [{"start": 3, "end": 8, "category": "directed_profanity"}]}
+{"id": "source-hi-522-neutral-rewrite", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "522", "source_label": "neutral rewrite", "spans": []}
+{"id": "source-hi-179-toxic-original", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "179", "source_label": "toxic original", "spans": []}
+{"id": "source-hi-179-neutral-rewrite", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "179", "source_label": "neutral rewrite", "spans": []}
+{"id": "source-hi-123-toxic-original", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "123", "source_label": "toxic original", "spans": [{"start": 33, "end": 38, "category": "directed_profanity"}]}
+{"id": "source-hi-123-neutral-rewrite", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "123", "source_label": "neutral rewrite", "spans": []}
+{"id": "source-hi-579-toxic-original", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "579", "source_label": "toxic original", "spans": []}
+{"id": "source-hi-579-neutral-rewrite", "language": "hi", "slice": "source", "source": "paradetox_hi", "source_id": "579", "source_label": "neutral rewrite", "spans": []}

@@ -51,6 +51,9 @@ class SemanticPrediction:
     abusive: Optional[bool]
     evidence: tuple[Mapping[str, Any], ...]
     provider: str = "semantic"
+    category: Optional[str] = None
+    model_version: Optional[str] = None
+    detail: Optional[str] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -59,6 +62,9 @@ class SemanticPrediction:
             "abusive_probability": self.abusive_probability,
             "abusive": self.abusive,
             "evidence": [dict(item) for item in self.evidence],
+            "category": self.category,
+            "model_version": self.model_version,
+            "detail": self.detail,
         }
 
 

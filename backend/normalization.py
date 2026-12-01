@@ -10,6 +10,10 @@ from typing import Iterable, Tuple
 _APOSTROPHE_VARIANTS = frozenset(("\u2018", "\u2019", "\u02bc", "\uff07"))
 
 
+def is_word_character(character: str) -> bool:
+    return character.isalnum() or unicodedata.category(character).startswith("M")
+
+
 @dataclass(frozen=True)
 class NormalizedText:
     """Normalized text plus a best-effort map back to original character spans."""
@@ -34,6 +38,9 @@ class NormalizedText:
 def _compatibility_casefold(text: str) -> list[tuple[str, int, int]]:
     characters: list[tuple[str, int, int]] = []
     for index, character in enumerate(text):
+        if character in "\u200c\u200d" and 0 < index < len(text) - 1:
+            if is_word_character(text[index - 1]) and is_word_character(text[index + 1]):
+                continue
         normalized = unicodedata.normalize("NFKC", character).casefold()
         characters.extend(
             ("'" if item in _APOSTROPHE_VARIANTS else item, index, index + 1)
@@ -66,7 +73,7 @@ def _remove_safe_separators(characters: list[tuple[str, int, int]]) -> list[tupl
         character = item[0]
         previous = characters[index - 1][0] if index else ""
         following = characters[index + 1][0] if index + 1 < len(characters) else ""
-        if character in "-_" and previous.isalnum() and following.isalnum():
+        if character in "-_" and previous and is_word_character(previous) and following.isalnum():
             continue
         if character == "." and previous.isalnum() and following.isalnum() and _is_dotted_chain(characters, index):
             continue

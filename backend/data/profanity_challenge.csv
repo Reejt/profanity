@@ -1,0 +1,81 @@
+id,language,case,text,expected_quote
+en_01,en,plain,Fuck! I dropped the mug.,Fuck
+en_02,en,ambient,That was a fucking excellent show.,fucking
+en_03,en,ambient,"Shit, the bus already left.",Shit
+en_04,en,plain,"Damn, this coffee is cold.",Damn
+en_05,en,inflection,The backup is fucked.,fucked
+en_06,en,inflection,This printer has been shitty all week.,shitty
+en_07,en,compound,That refund policy is bullshit.,bullshit
+en_08,en,compound,What a goddamn mess.,goddamn
+en_09,en,directed,You are an asshole.,asshole
+en_10,en,compound,The same motherfucker took my seat again.,motherfucker
+en_11,en,compound,A dipshit jammed the lock.,dipshit
+en_12,en,inflection,Those dumbasses lost the tickets.,dumbasses
+en_13,en,masked,What the f*ck was that noise?,f*ck
+en_14,en,masked,"Oh sh*t, the alarm is on.",sh*t
+en_15,en,obfuscated,The whole thing is f.u.c.k.e.d.,f.u.c.k.e.d
+en_16,en,obfuscated,This is ＢＵＬＬＳＨＩＴ!,ＢＵＬＬＳＨＩＴ
+en_17,en,obfuscated,What a sh1tshow.,sh1tshow
+en_18,en,quoted,The editor left the word ‘fuck’ uncensored.,fuck
+en_19,en,plain,What a prick.,prick
+en_20,en,plain,That wanker stole the parcel.,wanker
+en_21,en,lookalike,The assistant filed the assignment.,
+en_22,en,lookalike,The bass player has a new amplifier.,
+en_23,en,lookalike,We served shiitake mushrooms.,
+en_24,en,lookalike,The next train stops at Scunthorpe.,
+en_25,en,lookalike,The object is a mother-of-pearl shell.,
+en_26,en,ambiguous_clean,A donkey is sometimes called an ass.,
+en_27,en,ambiguous_clean,The vet examined a female dog.,
+en_28,en,ambiguous_clean,She booked an appointment with Dick.,
+en_29,en,lookalike,This is a class assignment on fractions.,
+en_30,en,lookalike,Fuchsia is a bright pink color.,
+en_31,en,lookalike,The app ran a fullscreen update.,
+en_32,en,insult,Your plan is useless.,
+en_33,en,insult,You are a terrible teammate.,
+en_34,en,threat,I am going to hurt you.,
+en_35,en,quoted_clean,The article calls it the F-word.,
+en_36,en,symbols,Press * twice to display the menu.,
+en_37,en,symbols,The rectangle has area f*x.,
+en_38,en,normal,I left the keys beside the kettle.,
+en_39,en,symbols,The receipt shows $100 for shipping.,
+en_40,en,lookalike,The horse needs fresh water.,
+hi_01,hi,plain,मादरचोद! चाबी फिर खो गई।,मादरचोद
+hi_02,hi,variant,"मदरचोद, फिर बिजली चली गई।",मदरचोद
+hi_03,hi,plain,"बहनचोद, आज फिर देर हो गई।",बहनचोद
+hi_04,hi,variant,भेंचोद! टिकट घर पर रह गया।,भेंचोद
+hi_05,hi,variant,"बेनचोद, ये फोन फिर अटक गया।",बेनचोद
+hi_06,hi,plain,उसने सामने वाले को चूतिया कहा।,चूतिया
+hi_07,hi,variant,चुतिया कहकर उसने कॉल काट दिया।,चुतिया
+hi_08,hi,inflection,गांडूओं ने दरवाज़ा बंद कर दिया।,गांडूओं
+hi_09,hi,plain,"गांडू, चाबी तो यहीं रखी थी।",गांडू
+hi_10,hi,variant,गाँडू कहकर उसने मेरी बात काट दी।,गाँडू
+hi_11,hi,plain,उसने झल्लाकर भोसड़ीके कहा।,भोसड़ीके
+hi_12,hi,phrase,भोसड़ी के! इससे आसान काम क्या होगा?,भोसड़ी के
+hi_13,hi,variant,"भोसडीके, मेरे जूते कहाँ हैं?",भोसडीके
+hi_14,hi,phrase,उसने गुस्से में ‘माँ की चूत’ कहा।,माँ की चूत
+hi_15,hi,obfuscated,चू‍तिया बोलने की क्या ज़रूरत थी?,चू‍तिया
+hi_16,hi,obfuscated,यह क्या बहन-चोद वाली हरकत है?,बहन-चोद
+hi_17,hi,loanword,फ़क! मेरा फ़ोन टूट गया।,फ़क
+hi_18,hi,loanword,"शिट, आज भी बस छूट गई।",शिट
+hi_19,hi,ambiguous_swear,साला! बारिश में फिर भीग गया।,साला
+hi_20,hi,plain,भड़वे कहकर उसने फ़ोन पटक दिया।,भड़वे
+hi_21,hi,lookalike,अरुणाचल में चूतिया समुदाय का उल्लेख इतिहास की किताब में है।,
+hi_22,hi,ambiguous_clean,मेरा साला अगले हफ़्ते घर आएगा।,
+hi_23,hi,lookalike,यह पाठ गांडूष नाम की आयुर्वेदिक विधि समझाता है।,
+hi_24,hi,lookalike,गाँडूष के लिए तेल का इस्तेमाल किया जाता है।,
+hi_25,hi,lookalike,बच्चे ने कपड़े पर चूतियापन नाम का शब्द लिखा।,
+hi_26,hi,lookalike,मैंने शिटाके मशरूम खरीदे।,
+hi_27,hi,lookalike,इस सूची में अशिट शब्द केवल एक कोड है।,
+hi_28,hi,lookalike,फ़कीर सुबह दरवाज़े पर आया।,
+hi_29,hi,lookalike,दुकान में भड़काऊ रंगों की कमी नहीं थी।,
+hi_30,hi,lookalike,उसने मोटे धागे से कढ़ाई की।,
+hi_31,hi,ordinary,उसकी बहन चावल पका रही है।,
+hi_32,hi,ordinary,दुकान आज शाम जल्दी बंद होगी।,
+hi_33,hi,ordinary,शाम को माँ की चाय बना देना।,
+hi_34,hi,ordinary,कृपया फ़ोन की आवाज़ कम करें।,
+hi_35,hi,ordinary,सर्दी हो गई है और नाक बंद है।,
+hi_36,hi,symbols,फ़ाइल के नाम में * मत लगाना।,
+hi_37,hi,insult,तुम बिल्कुल बेकार हो।,
+hi_38,hi,insult,वह बेवकूफ है।,
+hi_39,hi,threat,मैं तुम्हें मार दूँगा।,
+hi_40,hi,reported_threat,उसने बताया कि उसे मारने की धमकी मिली।,

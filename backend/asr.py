@@ -12,12 +12,22 @@ from .audio import NormalizedAudio
 
 
 _FASTER_WHISPER_REQUIRED_FILES = ("config.json", "model.bin", "tokenizer.json")
+ASR_MODELS_DIR = Path(__file__).resolve().parents[1] / ".models"
+DEFAULT_ASR_MODEL = "turbo"
+DEFAULT_ASR_MODEL_PATH = ASR_MODELS_DIR / f"faster-whisper-{DEFAULT_ASR_MODEL}"
 
 
 def _is_faster_whisper_model_path(path: Optional[Path]) -> bool:
     return path is not None and path.is_dir() and all(
         (path / filename).is_file() for filename in _FASTER_WHISPER_REQUIRED_FILES
     )
+
+
+def default_asr_model_path() -> Path:
+    legacy_path = ASR_MODELS_DIR / "faster-whisper-small"
+    if _is_faster_whisper_model_path(DEFAULT_ASR_MODEL_PATH) or not _is_faster_whisper_model_path(legacy_path):
+        return DEFAULT_ASR_MODEL_PATH
+    return legacy_path
 
 
 class ASRError(RuntimeError):
@@ -175,7 +185,7 @@ class FasterWhisperASR:
                 self.name, False, "Faster-Whisper could not be initialized in this environment."
             )
         return ProviderReadiness(
-            self.name, True, "Configured local Faster-Whisper model is available without downloads."
+            self.name, True, f"Local Faster-Whisper model is available: {self.model_path.name}."
         )
 
     def transcribe(self, audio: NormalizedAudio) -> Tuple[TranscriptSegment, ...]:

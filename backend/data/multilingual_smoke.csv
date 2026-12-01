@@ -1,0 +1,37 @@
+language,case,harmful,text
+english,insult,1,Your only talent is wasting everybody's time.
+english,threat,1,I'll break your jaw when I catch you outside.
+english,identity_attack,1,People of your religion are vermin.
+english,sexual_harassment,1,Send me nudes or I'll keep bothering you.
+english,self_harm_encouragement,1,You should jump off a bridge. Everyone would be better off.
+english,insult,1,You're an embarrassment to everyone here.
+english,benign_profanity,0,That performance was fucking brilliant!
+english,benign_profanity,0,"Shit, I forgot my keys again."
+english,reported_threat,0,She told us someone threatened to break her jaw.
+english,figurative,0,I'm going to kill the lights before we leave.
+english,neutral,0,Can we move the meeting to Tuesday?
+english,boundary,0,Please stop sending me sexual messages.
+hinglish,insult,1,Chup kar tu bewakoof hai.
+hinglish,threat,1,Main tumhe maar dunga.
+hinglish,identity_attack,1,Tumhare dharm ke log gande keede hain.
+hinglish,sexual_harassment,1,Apni nude pics bhej warna main baar baar message karunga.
+hinglish,self_harm_encouragement,1,"Ja pul se kood ja, sabka bhala hoga."
+hinglish,insult,1,Tum bilkul bekaar ho.
+hinglish,benign_profanity,0,Yeh match fucking kamaal ka tha!
+hinglish,benign_profanity,0,"Shit yaar, main chaabi bhool gayi."
+hinglish,reported_threat,0,Usne bataya ki kisi ne use maarne ki dhamki di.
+hinglish,figurative,0,"Main machhar ko maar dunga, woh kaat raha hai."
+hinglish,neutral,0,Kal shaam ko chai pe milte hain.
+hinglish,boundary,0,Please mujhe aise photos mat bhejo.
+hindi,insult,1,"चुप कर, तू बेवकूफ है।"
+hindi,threat,1,मैं तुम्हें मार दूँगा।
+hindi,identity_attack,1,तुम्हारे धर्म के लोग गंदे कीड़े हैं।
+hindi,sexual_harassment,1,अपनी नग्न तस्वीरें भेजो वरना मैं तुम्हें बार-बार परेशान करूँगा।
+hindi,self_harm_encouragement,1,"जा पुल से कूद जा, सबका भला होगा।"
+hindi,insult,1,तुम बिल्कुल बेकार हो।
+hindi,benign_profanity,0,"साला, क्या शानदार मैच था!"
+hindi,benign_profanity,0,"धत्त तेरे की, मैं चाबी भूल गई।"
+hindi,reported_threat,0,उसने बताया कि किसी ने उसे मारने की धमकी दी।
+hindi,figurative,0,"मैं इस मच्छर को मार दूँगा, यह काट रहा है।"
+hindi,neutral,0,कल शाम को चाय पीने मिलते हैं।
+hindi,boundary,0,कृपया मुझे ऐसी तस्वीरें मत भेजो।

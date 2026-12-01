@@ -19,6 +19,7 @@ from backend.semantic import (
 )
 from backend.app import create_app
 from backend.asr import FakeASR, TranscriptSegment
+from backend.multilingual import DEFAULT_PATH as MULTILINGUAL_PATH
 from backend.service import HarmAnalysisService
 
 
@@ -163,6 +164,48 @@ def test_default_threshold_artifact_flows_through_configured_text_and_audio_api(
     assert benign_text["summary"]["score"] == 0
     assert audio["incidents"][0]["signals"][0]["kind"] == "semantic"
     assert audio["incidents"][0]["segment_index"] == 0
+
+
+def test_unavailable_multilingual_model_keeps_rules_and_reports_incomplete_coverage(tmp_path: Path):
+    client = create_app({"MULTILINGUAL_MODEL_PATH": str(tmp_path)}, asr=FakeASR()).test_client()
+    health = client.get("/api/v1/health").get_json()["semantic"]
+    result = client.post("/api/v1/analyze-text", json={"text": "I am going to kill you"}).get_json()
+
+    assert health["provider"] == "multilingual_toxicity"
+    assert health["available"] is False
+    assert "self_harm_encouragement" in health["unsupported_categories"]
+    assert result["summary"]["primary_category"] == "threat"
+    assert result["summary"]["score"] == 95
+    assert any("Incomplete coverage" in warning for warning in result["warnings"])
+
+
+@pytest.mark.skipif(not MULTILINGUAL_PATH.is_dir(), reason="Run setup_multilingual.py to test real weights")
+def test_multilingual_model_flags_hindi_transcripts_without_promoting_benign_profanity():
+    threat = "मैं तुम्हें मार दूँगा।"
+    client = create_app(
+        {"MULTILINGUAL_MODEL_PATH": str(MULTILINGUAL_PATH)},
+        asr=FakeASR((TranscriptSegment(0, 250, threat, 0.9),)),
+    ).test_client()
+
+    text = client.post("/api/v1/analyze-text", json={"text": threat}).get_json()
+    benign = client.post(
+        "/api/v1/analyze-text", json={"text": "That performance was fucking brilliant!"},
+    ).get_json()
+    audio = client.post(
+        "/api/v1/analyze-audio", data={"audio": (io.BytesIO(_wav_bytes()), "voice.wav")},
+    ).get_json()
+    long_text = client.post("/api/v1/analyze-text", json={"text": "hello " * 300}).get_json()
+
+    for result in (text, audio):
+        assert result["summary"]["primary_category"] == "threat"
+        assert result["summary"]["score"] == 60
+        signal = result["incidents"][0]["signals"][0]
+        assert signal["details"]["span_kind"] == "whole_segment"
+        assert signal["details"]["predicted_category"] == "threat"
+    assert audio["incidents"][0]["segment_index"] == 0
+    assert benign["summary"]["primary_category"] == "ambient_profanity"
+    assert benign["summary"]["harm_detected"] is False
+    assert any("256 tokens" in warning for warning in long_text["warnings"])
 
 
 @pytest.mark.parametrize(

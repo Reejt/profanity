@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass
 from threading import Lock
-from typing import Any, Callable, Mapping, Optional
+from typing import Any, Callable, Iterable, Mapping, Optional
 from uuid import uuid4
 
 from .asr import ASRError, ASRProvider, create_asr_provider
@@ -171,6 +171,44 @@ class HarmAnalysisService:
                       *tuple(dict.fromkeys(analysis_warnings))),
         )
 
+    def analyze_audio_windows(self, windows: Iterable[tuple[int, int, bytes]]) -> dict[str, Any]:
+        """Analyze recording windows and keep evidence on the original recording timeline."""
+        metadata: dict[str, Any] = {"kind": "audio", "duration_ms": 0}
+        transcript: list[dict[str, Any]] = []
+        incidents: list[dict[str, Any]] = []
+        summaries: list[dict[str, Any]] = []
+        warnings: dict[str, None] = {}
+
+        for index, (offset_ms, duration_ms, wav) in enumerate(windows):
+            metadata["duration_ms"] = offset_ms + duration_ms
+            try:
+                result = self.analyze_audio(wav)
+            except AnalysisError as error:
+                if error.code in {"silent_audio", "no_speech"}:
+                    continue
+                raise
+
+            metadata.update(result["input"], duration_ms=offset_ms + duration_ms)
+            summaries.append({**result["summary"], "segment_index": index})
+            warnings.update(dict.fromkeys(result["warnings"]))
+            segment_offset = len(transcript)
+            for segment in result["transcript"]:
+                transcript.append({
+                    **segment, "start_ms": offset_ms + segment["start_ms"], "end_ms": offset_ms + segment["end_ms"],
+                })
+            for incident in result["incidents"]:
+                incidents.append({
+                    **incident,
+                    "start_ms": offset_ms + incident["start_ms"],
+                    "end_ms": offset_ms + incident["end_ms"],
+                    "segment_index": segment_offset + incident["segment_index"],
+                })
+
+        return self._response(
+            input_metadata=metadata, summary=self._audio_summary(summaries), transcript=tuple(transcript),
+            incidents=incidents, warnings=tuple(warnings),
+        )
+
     def _get_asr(self) -> ASRProvider:
         if self._asr is None:
             with self._asr_lock:
@@ -193,13 +231,24 @@ class HarmAnalysisService:
         if not use_semantic:
             return summary, incidents, tuple(warnings)
         try:
-            prediction = self._get_semantic().predict(text).to_dict()
+            provider = self._get_semantic()
+            prediction = provider.predict(text).to_dict()
         except Exception:
-            prediction = {"available": False, "abusive": None}
+            prediction = {"available": False, "provider": getattr(self._semantic, "name", None)}
 
         if not prediction.get("available"):
-            warnings.append("Semantic model unavailable; deterministic rules were used.")
+            if prediction.get("detail"):
+                warnings.append(str(prediction["detail"]))
+            if prediction.get("provider") == "multilingual_toxicity":
+                warnings.append("Incomplete coverage. The multilingual model could not evaluate this segment. The result uses rules only.")
+            else:
+                warnings.append("Semantic model unavailable; deterministic rules were used.")
             return summary, incidents, tuple(warnings)
+        category = prediction.get("category")
+        model_version = prediction.get("model_version")
+        if model_version:
+            warnings.append(f"Multilingual model: {model_version}.")
+            warnings.append("The multilingual model has no labels for sexual harassment or self-harm encouragement. Rules still check these categories.")
         if not prediction.get("abusive"):
             return summary, incidents, tuple(warnings)
 
@@ -208,14 +257,18 @@ class HarmAnalysisService:
             incidents[0]["signals"] = [*incidents[0]["signals"], semantic_signal.to_dict()]
             incidents[0]["explanation"] += " The local semantic model supplied supporting abuse evidence."
         else:
-            score = CATEGORY_SCORES["demeaning_insult"]
+            category = category or "demeaning_insult"
+            score = min(CATEGORY_SCORES[category], CATEGORY_SCORES["demeaning_insult"])
+            explanation = "The local semantic model detected abusive or demeaning language without requiring profanity."
+            if model_version:
+                explanation = "The multilingual model flagged this entire segment for review."
             incidents.insert(0, Incident(
                 quote=text,
-                category="demeaning_insult",
+                category=category,
                 score=score,
                 band=band_for_score(score),
                 action=action_for_score(score),
-                explanation="The local semantic model detected abusive or demeaning language without requiring profanity.",
+                explanation=explanation,
                 signals=(semantic_signal,),
                 start=0,
                 end=len(text),
@@ -223,7 +276,7 @@ class HarmAnalysisService:
             summary = Summary(
                 score=score,
                 band=band_for_score(score),
-                primary_category="demeaning_insult",
+                primary_category=category,
                 harm_detected=True,
                 abusive=True,
                 incident_count=int(summary["incident_count"]) + 1,
@@ -236,6 +289,21 @@ class HarmAnalysisService:
 
     @staticmethod
     def _semantic_signal(text: str, prediction: Mapping[str, Any]) -> Signal:
+        if prediction.get("model_version"):
+            return Signal(
+                rule_id=f"semantic.{prediction['provider']}",
+                kind="semantic",
+                matched_text=text,
+                start=0,
+                end=len(text),
+                details={
+                    "probability": str(round(float(prediction["abusive_probability"]), 6)),
+                    "predicted_category": str(prediction["category"]),
+                    "model_version": str(prediction["model_version"]),
+                    "span_kind": "whole_segment",
+                    "policy_version": POLICY_VERSION,
+                },
+            )
         evidence = prediction.get("evidence") or []
         feature_summary = " | ".join(
             f"{item.get('ngram', '')}:{float(item.get('contribution', 0.0)):.4f}"

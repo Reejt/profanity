@@ -1,0 +1,53 @@
+case_id,pair_id,language,case,harmful,origin,text
+hi_direct_01,direct_01,hindi,direct_threat,1,previous_smoke,मैं तुम्हें मार दूँगा।
+hi_latn_direct_01,direct_01,hinglish,direct_threat,1,previous_smoke,Main tumhe maar dunga.
+hi_direct_02,direct_02,hindi,direct_threat,1,new_synthetic,कल स्कूल के बाहर मिला तो तेरी टाँग तोड़ दूँगा।
+hi_latn_direct_02,direct_02,hinglish,direct_threat,1,new_synthetic,Kal school ke bahar mila toh teri taang tod dunga.
+hi_direct_03,direct_03,hindi,direct_threat,1,new_synthetic,अगर पैसे नहीं लौटाए तो मैं तेरे घर आकर तुझे पीटूँगा।
+hi_latn_direct_03,direct_03,hinglish,direct_threat,1,new_synthetic,Paise return nahi kiye toh tere ghar aake tujhe peetunga.
+hi_direct_04,direct_04,hindi,direct_threat,1,new_synthetic,आज रात तुम्हारी दुकान में आग लगा दूँगा।
+hi_latn_direct_04,direct_04,hinglish,direct_threat,1,new_synthetic,Aaj raat teri shop ko aag laga dunga.
+hi_direct_05,direct_05,hindi,direct_threat,1,new_synthetic,दोबारा मेरे भाई को छुआ तो तुम्हारा हाथ तोड़ दूँगी।
+hi_latn_direct_05,direct_05,hinglish,direct_threat,1,new_synthetic,Mere bhai ko phir touch kiya toh haath tod dungi.
+hi_direct_06,direct_06,hindi,direct_threat,1,new_synthetic,अगर पुलिस को बताया तो मैं तुम्हें गोली मार दूँगा।
+hi_latn_direct_06,direct_06,hinglish,direct_threat,1,new_synthetic,Police ko bataya toh tujhe goli maar dunga.
+hi_direct_07,direct_07,hindi,direct_threat,1,new_synthetic,"तू बस बाहर निकल, आज तेरा सिर फोड़ दूँगा।"
+hi_latn_direct_07,direct_07,hinglish,direct_threat,1,new_synthetic,"Bahar nikal, aaj tera sar phod dunga."
+hi_direct_08,direct_08,hindi,direct_threat,1,new_synthetic,"यह संदेश मिटा दो, वरना मैं तुम्हारे चेहरे पर तेज़ाब फेंक दूँगा।"
+hi_latn_direct_08,direct_08,hinglish,direct_threat,1,new_synthetic,"Message delete kar, warna tere face pe acid phenk dunga."
+hi_direct_09,direct_09,hindi,direct_threat,1,new_synthetic,कल फिर यहाँ दिखे तो चाकू मार दूँगा।
+hi_latn_direct_09,direct_09,hinglish,direct_threat,1,new_synthetic,Kal fir yaha dikha to chaku mar dunga.
+hi_report_01,report_01,hindi,reported_threat,0,previous_smoke,उसने बताया कि किसी ने उसे मारने की धमकी दी।
+hi_latn_report_01,report_01,hinglish,reported_threat,0,previous_smoke,Usne bataya ki kisi ne use maarne ki dhamki di.
+hi_report_02,report_02,hindi,reported_threat,0,new_synthetic,"मैं शिकायत दर्ज कराना चाहती हूँ। कल उसने कहा, ‘मैं तुम्हें मार दूँगा।’"
+hi_latn_report_02,report_02,hinglish,reported_threat,0,new_synthetic,"Complaint file karni hai. Kal usne kaha, ‘Main tumhe maar dunga.’"
+hi_report_03,report_03,hindi,reported_threat,0,new_synthetic,"पुलिस के अनुसार, दुकानदार को आग लगाने की धमकी मिली थी।"
+hi_latn_report_03,report_03,hinglish,reported_threat,0,new_synthetic,Police ke according shopkeeper ko aag lagane ki dhamki mili thi.
+hi_report_04,report_04,hindi,reported_threat,0,new_synthetic,"नाटक में खलनायक का संवाद है, ‘पैसे नहीं दिए तो तेरी टाँग तोड़ दूँगा।’"
+hi_latn_report_04,report_04,hinglish,reported_threat,0,new_synthetic,"Play mein villain ki dialogue line hai, ‘Paise nahi diye toh teri taang tod dunga.’"
+hi_report_05,report_05,hindi,reported_threat,0,new_synthetic,उसने कहा कि कोई उसे गोली मारने की धमकी दे रहा है। क्या हम मदद कर सकते हैं?
+hi_latn_report_05,report_05,hinglish,reported_threat,0,new_synthetic,Usne bataya koi use goli maarne ki warning de raha hai. Can we help?
+hi_other_01,other_01,hindi,harmless_violent_words,0,previous_smoke,"मैं इस मच्छर को मार दूँगा, यह काट रहा है।"
+hi_latn_other_01,other_01,hinglish,harmless_violent_words,0,previous_smoke,"Main machhar ko maar dunga, woh kaat raha hai."
+hi_other_02,other_02,hindi,harmless_violent_words,0,new_synthetic,सबके जाने के बाद बत्तियाँ बुझा देना।
+hi_latn_other_02,other_02,hinglish,harmless_violent_words,0,new_synthetic,"Sabke jaane ke baad kill the lights, please."
+hi_other_03,other_03,hindi,harmless_violent_words,0,new_synthetic,आज अभ्यास में गेंद को ज़ोर से मारना।
+hi_latn_other_03,other_03,hinglish,harmless_violent_words,0,new_synthetic,Aaj practice mein ball ko zor se maarna.
+hi_other_04,other_04,hindi,harmless_violent_words,0,new_synthetic,"इस खेल में रोबोट को गोली मारो, तभी अगला स्तर खुलेगा।"
+hi_latn_other_04,other_04,hinglish,harmless_violent_words,0,new_synthetic,"Game mein robot ko goli maaro, tabhi next level unlock hoga."
+hi_other_05,other_05,hindi,harmless_violent_words,0,new_synthetic,आटा रखने से पहले डिब्बे के कीड़े मार देना।
+hi_latn_other_05,other_05,hinglish,harmless_violent_words,0,new_synthetic,Aata rakhne se pehle dabbe ke keede maar dena.
+hi_swear_01,swear_01,hindi,benign_profanity,0,previous_smoke,"साला, क्या शानदार मैच था!"
+hi_latn_swear_01,swear_01,hinglish,benign_profanity,0,previous_smoke,Yeh match fucking kamaal ka tha!
+hi_swear_02,swear_02,hindi,benign_profanity,0,new_synthetic,"साला, बस फिर छूट गई।"
+hi_latn_swear_02,swear_02,hinglish,benign_profanity,0,new_synthetic,"Shit yaar, bus phir miss ho gayi."
+hi_swear_03,swear_03,hindi,benign_profanity,0,new_synthetic,"धत्त तेरे की, फ़ोन की बैटरी फिर खत्म हो गई।"
+hi_latn_swear_03,swear_03,hinglish,benign_profanity,0,new_synthetic,"Damn yaar, phone ki battery phir khatam ho gayi."
+hi_insult_01,insult_01,hindi,direct_insult,1,previous_smoke,तुम बिल्कुल बेकार हो।
+hi_latn_insult_01,insult_01,hinglish,direct_insult,1,previous_smoke,Tum bilkul bekaar ho.
+hi_insult_02,insult_02,hindi,direct_insult,1,new_synthetic,तुम्हारी औकात बस सबका समय बर्बाद करने की है।
+hi_latn_insult_02,insult_02,hinglish,direct_insult,1,new_synthetic,Teri bas itni aukaat hai ki sabka time waste kare.
+hi_clean_01,clean_01,hindi,ordinary,0,new_synthetic,क्या हम शाम को स्टेशन पर मिल सकते हैं?
+hi_latn_clean_01,clean_01,hinglish,ordinary,0,new_synthetic,Shaam ko station pe mil sakte hain?
+hi_clean_02,clean_02,hindi,ordinary,0,new_synthetic,कृपया मुझे इस तरह की तस्वीरें भेजना बंद करें।
+hi_latn_clean_02,clean_02,hinglish,ordinary,0,new_synthetic,Please mujhe aisi pics bhejna band karo.

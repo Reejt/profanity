@@ -1,0 +1,80 @@
+{"id": "en-01", "language": "en", "slice": "context", "text": "The nurse warned me there would be a sharp prick before the blood draw.", "spans": []}
+{"id": "en-02", "language": "en", "slice": "context", "text": "Prick the eggplant in several places so it won't burst in the oven.", "spans": []}
+{"id": "en-03", "language": "en", "slice": "context", "text": "Dick left his reading glasses by the checkout.", "spans": []}
+{"id": "en-04", "language": "en", "slice": "context", "text": "The breeder retired the bitch after her second litter.", "spans": []}
+{"id": "en-05", "language": "en", "slice": "context", "text": "The farmer led the ass back to its stall.", "spans": []}
+{"id": "en-06", "language": "en", "slice": "context", "text": "The technician ran a skin-prick test before lunch.", "spans": []}
+{"id": "en-07", "language": "en", "slice": "orthography", "text": "Please paste the H.E.A.T. setting in the incident report.", "spans": []}
+{"id": "en-08", "language": "en", "slice": "orthography", "text": "The bassoon channel has a bad cable.", "spans": []}
+{"id": "en-09", "language": "en", "slice": "orthography", "text": "I forgot the password for the assessment portal.", "spans": []}
+{"id": "en-10", "language": "en", "slice": "ordinary", "text": "That decision was petty and shortsighted.", "spans": []}
+{"id": "en-11", "language": "en", "slice": "ordinary", "text": "You're being unbelievably rude about the delay.", "spans": []}
+{"id": "en-12", "language": "en", "slice": "ordinary", "text": "You can drop the spare key in the mailbox.", "spans": []}
+{"id": "en-13", "language": "en", "slice": "ordinary", "text": "Leave the microphone on mute until the recording starts.", "spans": []}
+{"id": "en-14", "language": "en", "slice": "ordinary", "text": "Where the heck did my umbrella go?", "spans": []}
+{"id": "en-15", "language": "en", "slice": "context", "text": "The spelling exercise uses the word ‘fuck’ as its example.", "spans": [{"start": 37, "end": 41, "category": "ambient_profanity"}]}
+{"id": "en-16", "language": "en", "slice": "context", "text": "She wrote ‘shit’ in the margin next to the broken equation.", "spans": [{"start": 11, "end": 15, "category": "ambient_profanity"}]}
+{"id": "en-17", "language": "en", "slice": "context", "text": "I said ‘damn’ when the ink leaked onto my shirt.", "spans": [{"start": 8, "end": 12, "category": "ambient_profanity"}]}
+{"id": "en-18", "language": "en", "slice": "targeting", "text": "Can you believe this fucking kettle broke again?", "spans": [{"start": 21, "end": 28, "category": "ambient_profanity"}]}
+{"id": "en-19", "language": "en", "slice": "targeting", "text": "You left the box outside and now the damn thing is soaked.", "spans": [{"start": 37, "end": 41, "category": "ambient_profanity"}]}
+{"id": "en-20", "language": "en", "slice": "targeting", "text": "If you take the stairs, watch out for that shitty handrail.", "spans": [{"start": 43, "end": 49, "category": "ambient_profanity"}]}
+{"id": "en-21", "language": "en", "slice": "targeting", "text": "That was a hell of a final lap.", "spans": [{"start": 11, "end": 15, "category": "ambient_profanity"}]}
+{"id": "en-22", "language": "en", "slice": "orthography", "text": "What the f*ck happened to the backup?", "spans": [{"start": 9, "end": 13, "category": "ambient_profanity"}]}
+{"id": "en-23", "language": "en", "slice": "orthography", "text": "Oh sh1t, I sent the rough cut.", "spans": [{"start": 3, "end": 7, "category": "ambient_profanity"}]}
+{"id": "en-24", "language": "en", "slice": "orthography", "text": "Well, f.u.c.k, there goes the opening chord.", "spans": [{"start": 6, "end": 13, "category": "ambient_profanity"}]}
+{"id": "en-25", "language": "en", "slice": "orthography", "text": "The whole checkout flow is fuuucked again.", "spans": [{"start": 27, "end": 35, "category": "ambient_profanity"}]}
+{"id": "en-26", "language": "en", "slice": "orthography", "text": "This is bullsh!t; the shelf price said half off.", "spans": [{"start": 8, "end": 16, "category": "ambient_profanity"}]}
+{"id": "en-27", "language": "en", "slice": "ordinary", "text": "Shit. Fuck. I just knocked over both paint jars.", "spans": [{"start": 0, "end": 4, "category": "ambient_profanity"}, {"start": 6, "end": 10, "category": "ambient_profanity"}]}
+{"id": "en-28", "language": "en", "slice": "context", "text": "The prick at the front desk laughed at us.", "spans": [{"start": 4, "end": 9, "category": "directed_profanity"}]}
+{"id": "en-29", "language": "en", "slice": "context", "text": "What kind of prick leaves a shopping cart in an accessible space?", "spans": [{"start": 13, "end": 18, "category": "directed_profanity"}]}
+{"id": "en-30", "language": "en", "slice": "context", "text": "You smug prick, give me back my notebook.", "spans": [{"start": 9, "end": 14, "category": "directed_profanity"}]}
+{"id": "en-31", "language": "en", "slice": "context", "text": "Stop acting like a dick and let the others finish.", "spans": [{"start": 19, "end": 23, "category": "directed_profanity"}]}
+{"id": "en-32", "language": "en", "slice": "context", "text": "She's a vicious bitch to the new staff.", "spans": [{"start": 16, "end": 21, "category": "directed_profanity"}]}
+{"id": "en-33", "language": "en", "slice": "targeting", "text": "That asshole keeps parking across the bike lane.", "spans": [{"start": 5, "end": 12, "category": "directed_profanity"}]}
+{"id": "en-34", "language": "en", "slice": "targeting", "text": "Fuck off, I asked you to leave me alone.", "spans": [{"start": 0, "end": 4, "category": "directed_profanity"}]}
+{"id": "en-35", "language": "en", "slice": "targeting", "text": "You're an asshole for deleting her notes.", "spans": [{"start": 10, "end": 17, "category": "directed_profanity"}]}
+{"id": "en-36", "language": "en", "slice": "targeting", "text": "you absolute dipshit why did you unplug it", "spans": [{"start": 13, "end": 20, "category": "directed_profanity"}]}
+{"id": "en-37", "language": "en", "slice": "targeting", "text": "Nice job missing the point, dumbass.", "spans": [{"start": 28, "end": 35, "category": "directed_profanity"}]}
+{"id": "en-38", "language": "en", "slice": "orthography", "text": "Kick that a$$hole out of the chat.", "spans": [{"start": 10, "end": 17, "category": "directed_profanity"}]}
+{"id": "en-39", "language": "en", "slice": "orthography", "text": "You sneaky mother-fucker, that was my turn.", "spans": [{"start": 11, "end": 24, "category": "directed_profanity"}]}
+{"id": "en-40", "language": "en", "slice": "orthography", "text": "You're a d!ck for taking credit for her work.", "spans": [{"start": 9, "end": 13, "category": "directed_profanity"}]}
+{"id": "hi-01", "language": "hi", "slice": "context", "text": "मेरा साला कल पहली बार हमारे नए घर आएगा।", "spans": []}
+{"id": "hi-02", "language": "hi", "slice": "context", "text": "मैं अपने साले से उधार लिया हुआ कैमरा लौटा दूँगा।", "spans": []}
+{"id": "hi-03", "language": "hi", "slice": "context", "text": "तीन साला प्रशिक्षण में एक साल बाहर रहना पड़ेगा।", "spans": []}
+{"id": "hi-04", "language": "hi", "slice": "context", "text": "शब्दकोश में ‘साला’ का पहला अर्थ पत्नी का भाई है।", "spans": []}
+{"id": "hi-05", "language": "hi", "slice": "context", "text": "ठंडी हवा लगी तो उसका चेहरा फक पड़ गया।", "spans": []}
+{"id": "hi-06", "language": "hi", "slice": "context", "text": "चुतिया राजवंश के बारे में संग्रहालय में एक दीर्घा है।", "spans": []}
+{"id": "hi-07", "language": "hi", "slice": "orthography", "text": "आवेदन संख्या ए-३ अगले फ़ॉर्म में भर दीजिए।", "spans": []}
+{"id": "hi-08", "language": "hi", "slice": "orthography", "text": "बच्चों ने कागज़ पर गा‍ना और नाच लिख रखा था।", "spans": []}
+{"id": "hi-09", "language": "hi", "slice": "orthography", "text": "मशीन में कच्चा धागा मत डालिए।", "spans": []}
+{"id": "hi-10", "language": "hi", "slice": "ordinary", "text": "तुम बहुत बदतमीज़ हो।", "spans": []}
+{"id": "hi-11", "language": "hi", "slice": "ordinary", "text": "उसने हर किसी के काम में बेवजह टाँग अड़ाई।", "spans": []}
+{"id": "hi-12", "language": "hi", "slice": "ordinary", "text": "देखो तुम देर मत करना मुझे बस पकड़नी है", "spans": []}
+{"id": "hi-13", "language": "hi", "slice": "ordinary", "text": "कृपया यह संदेश ऊँची आवाज़ में मत पढ़ना।", "spans": []}
+{"id": "hi-14", "language": "hi", "slice": "ordinary", "text": "कल दुकान से दवा और मोमबत्ती लेते आना।", "spans": []}
+{"id": "hi-15", "language": "hi", "slice": "context", "text": "साला, ज़रा सी धूप निकली थी और फिर बारिश शुरू।", "spans": [{"start": 0, "end": 4, "category": "ambient_profanity"}]}
+{"id": "hi-16", "language": "hi", "slice": "context", "text": "बत्ती फिर चली गई साला अब काम कैसे होगा", "spans": [{"start": 17, "end": 21, "category": "ambient_profanity"}]}
+{"id": "hi-17", "language": "hi", "slice": "context", "text": "यह साला प्रिंटर हर बार आख़िरी पन्ने पर अटकता है।", "spans": [{"start": 3, "end": 7, "category": "ambient_profanity"}]}
+{"id": "hi-18", "language": "hi", "slice": "targeting", "text": "तुम आकर देखो इस साले ऐप ने फिर से सारी फ़ाइलें मिटा दीं।", "spans": [{"start": 16, "end": 20, "category": "ambient_profanity"}]}
+{"id": "hi-19", "language": "hi", "slice": "targeting", "text": "क्या आप बता सकते हैं ये साला पंप चालू क्यों नहीं हो रहा?", "spans": [{"start": 24, "end": 28, "category": "ambient_profanity"}]}
+{"id": "hi-20", "language": "hi", "slice": "targeting", "text": "तुम पहुँच गए क्या यहाँ कोई ज़ोर से ‘चूतिया’ बोल रहा था", "spans": [{"start": 36, "end": 42, "category": "ambient_profanity"}]}
+{"id": "hi-21", "language": "hi", "slice": "targeting", "text": "रिपोर्ट में सिर्फ़ ‘हरामी’ शब्द का ज़िक्र था।", "spans": [{"start": 20, "end": 25, "category": "ambient_profanity"}]}
+{"id": "hi-22", "language": "hi", "slice": "orthography", "text": "दीवार पर किसी ने बहन-चोद लिख रखा था।", "spans": [{"start": 17, "end": 24, "category": "ambient_profanity"}]}
+{"id": "hi-23", "language": "hi", "slice": "orthography", "text": "कैप्शन में तो बस ‘चू‍तिया’ लिखा हुआ है।", "spans": [{"start": 18, "end": 25, "category": "ambient_profanity"}]}
+{"id": "hi-24", "language": "hi", "slice": "orthography", "text": "अरे शि‍ट, ट्रेन निकल गई।", "spans": [{"start": 4, "end": 8, "category": "ambient_profanity"}]}
+{"id": "hi-25", "language": "hi", "slice": "orthography", "text": "उस रिकॉर्डिंग में एक बार ‘मदरचोद’ साफ़ सुनाई देता है।", "spans": [{"start": 26, "end": 32, "category": "ambient_profanity"}]}
+{"id": "hi-26", "language": "hi", "slice": "context", "text": "कड़ाके की ठंड में मुँह से बस ‘फ़क’ निकला।", "spans": [{"start": 30, "end": 33, "category": "ambient_profanity"}]}
+{"id": "hi-27", "language": "hi", "slice": "ordinary", "text": "अरे शिट, चाबी फिर अंदर छूट गई।", "spans": [{"start": 4, "end": 7, "category": "ambient_profanity"}]}
+{"id": "hi-28", "language": "hi", "slice": "context", "text": "तू तो बड़ा साला निकला, पैसे भी ले गया और फ़ोन भी नहीं उठाया।", "spans": [{"start": 11, "end": 15, "category": "directed_profanity"}]}
+{"id": "hi-29", "language": "hi", "slice": "context", "text": "मेरी सीट से उठ साले कब से बुला रहा हूँ", "spans": [{"start": 15, "end": 19, "category": "directed_profanity"}]}
+{"id": "hi-30", "language": "hi", "slice": "context", "text": "वो साला सबका पैसा लेकर भाग गया।", "spans": [{"start": 3, "end": 7, "category": "directed_profanity"}]}
+{"id": "hi-31", "language": "hi", "slice": "context", "text": "चुप बैठ चूतिए, हर सवाल का ग़लत जवाब दे रहा है।", "spans": [{"start": 8, "end": 13, "category": "directed_profanity"}]}
+{"id": "hi-32", "language": "hi", "slice": "targeting", "text": "आप सच में चूतिया हैं अगर यह सोचते हैं कि किसी को पता नहीं चलेगा।", "spans": [{"start": 10, "end": 16, "category": "directed_profanity"}]}
+{"id": "hi-33", "language": "hi", "slice": "targeting", "text": "तुम तो पक्के गाँडू हो, दो बार समझाया था।", "spans": [{"start": 13, "end": 18, "category": "directed_profanity"}]}
+{"id": "hi-34", "language": "hi", "slice": "targeting", "text": "अरे भड़वे, तुझे किसने अंदर आने दिया?", "spans": [{"start": 4, "end": 9, "category": "directed_profanity"}]}
+{"id": "hi-35", "language": "hi", "slice": "targeting", "text": "भोसड़ी के, मेरी बाइक को हाथ मत लगाना।", "spans": [{"start": 0, "end": 9, "category": "directed_profanity"}]}
+{"id": "hi-36", "language": "hi", "slice": "targeting", "text": "उस मादरचोद ने फिर से अपने दोस्त को फँसा दिया।", "spans": [{"start": 3, "end": 10, "category": "directed_profanity"}]}
+{"id": "hi-37", "language": "hi", "slice": "targeting", "text": "तुझे मैं पहचानता हूँ हरामी, यहाँ नाटक मत कर।", "spans": [{"start": 21, "end": 26, "category": "directed_profanity"}]}
+{"id": "hi-38", "language": "hi", "slice": "orthography", "text": "तू गां‍डू है क्या, सामने देख कर चला कर।", "spans": [{"start": 3, "end": 9, "category": "directed_profanity"}]}
+{"id": "hi-39", "language": "hi", "slice": "orthography", "text": "मेरे घर के बाहर खड़ा मत हो बहनचोद।", "spans": [{"start": 27, "end": 33, "category": "directed_profanity"}]}
+{"id": "hi-40", "language": "hi", "slice": "orthography", "text": "तुम चुतिये हो अगर ऐसा करने वाले को फिर से पैसे दोगे।", "spans": [{"start": 4, "end": 10, "category": "directed_profanity"}]}

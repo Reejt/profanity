@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Profanity Demo Capture settings</title>
+    <link rel="stylesheet" href="options.css">
+    <script src="options.js" defer></script>
+</head>
+<body>
+    <main>
+        <h1>Profanity Demo Capture</h1>
+        <p>Enter the token used to start the local analyzer on port 5002.</p>
+        <form>
+            <label for="token">Demo token</label>
+            <input id="token" type="password" required autocomplete="off" spellcheck="false">
+            <button type="submit">Save token</button>
+            <span id="status" role="status"></span>
+        </form>
+        <p>Pin the extension. Click its toolbar icon to record the current tab. Click again to stop and analyze.</p>
+        <nav><a href="http://127.0.0.1:5002/demo.html" target="_blank" rel="noreferrer">Open demo audio</a><a href="http://127.0.0.1:5002/flags.html" target="_blank" rel="noreferrer">Open Flag Dashboard</a></nav>
+    </main>
+</body>
+</html>

@@ -1,0 +1,22 @@
+id,language,text,expected_quote,expected_category
+dev-01,en,You’re such an obnoxious prick!,prick,directed_profanity
+dev-02,en,Stop being a prick about the booking.,prick,directed_profanity
+dev-03,en,She called him a prick during the argument.,prick,directed_profanity
+dev-04,en,You prick!,prick,directed_profanity
+dev-05,en,Did you feel a small prick during the injection?,,
+dev-06,en,You prick the pastry before baking it.,,
+dev-07,en,Log the result of the skin prick test.,,
+dev-08,en,PRICK appears in the glossary as both a noun and a verb.,,
+dev-09,hi,"अबे, साले! मेरी साइकिल क्यों ली?",साले,directed_profanity
+dev-10,hi,तू तो साला बड़ा बदतमीज़ निकला।,साला,directed_profanity
+dev-11,hi,साला! पंखा भी आज ही टूटना था।,साला,ambient_profanity
+dev-12,hi,मेरे साले की दुकान कल खुलेगी।,,
+dev-13,hi,वह चार साला योजना पर काम कर रही है।,,
+dev-14,hi,साला और जीजा एक ही बस में थे।,,
+dev-15,hi,"तुम मेरे साले हो, इसलिए तुमसे पूछ रहा हूँ।",,
+dev-16,en,Did you prick?,,
+dev-17,en,"You prick, then thread the bead.",,
+dev-18,hi,साला लिफ्ट फिर बंद हो गई,साला,ambient_profanity
+dev-19,hi,साला फिर फ़ोन खराब हो गया,साला,ambient_profanity
+dev-20,hi,मेरा साला कल घर आएगा,,
+dev-21,hi,साला लिफ्ट से नीचे उतरा,,

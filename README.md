@@ -4,6 +4,22 @@ This repository provides a local multilingual harm-analysis demo for text and WA
 
 See the [demo progress record](docs/demo-progress.md) for the current setup, dataset results, and feedback workflow.
 
+## What's in this repository
+
+| Path | Contents |
+|---|---|
+| `backend/` | Flask API and analysis pipeline: text normalization, rules and lexicon (`rules.py`, `data/lexicon.json`), multilingual and TF-IDF classifiers, audio validation and ASR, flag history, and the Meet bot integration |
+| `frontend/` | Dashboard (`index.html`), flag log and review (`flags.html`), and the scripted audio demo (`demo.html`) |
+| `extension/` | Chrome extension that records a browser tab and sends the clip to the local analyzer |
+| `demo/meet_bot.py` | Terminal command for recording a Google Meet call or replaying a saved recording |
+| `backend/data/` | Lexicon, demo training CSV, and the challenge and research datasets used by the evaluation scripts |
+| `evaluate_*.py`, `compare_multilingual.py`, `prepare_hindi_development.py` | Evaluation and data-preparation scripts (see [Evaluation](#evaluation)) |
+| `setup_asr.py`, `setup_multilingual.py`, `train_semantic.py` | One-time model setup and the TF-IDF baseline trainer |
+| `detect_abuse.py` | Compatibility CLI for text analysis |
+| `Dockerfile`, `railway.json` | Container build and Railway deployment |
+| `docs/` | Evaluation reports, research notes, plans, and project presentation material |
+| `tests/` | Offline pytest suite |
+
 ## Install and run
 
 On this Mac, after setup, double-click `start-demo.command` or run `./start-demo.command`.
@@ -156,6 +172,53 @@ python compare_multilingual.py
 ```
 
 The [36 development cases](backend/data/multilingual_smoke.csv) support failure analysis. Production accuracy requires a separate, reviewed benchmark.
+
+## Evaluation
+
+The evaluation scripts run from the repository root and evaluate written text, not speech recognition. Scripts that download public data verify pinned checksums and write to the git-ignored `.evaluation-data/` directory. Each report explains its data sources, licences, and limitations.
+
+| Script | What it measures | Report |
+|---|---|---|
+| `evaluate_profanity.py` | Lexical detector on the 80-sentence English and Devanagari challenge set | [Profanity evaluation](docs/profanity-evaluation.md) |
+| `evaluate_profanity_context.py` | Context rules for ambiguous words such as `prick` and `साला` on a frozen 21-example test | [Context for ambiguous words](docs/profanity-evaluation.md#context-for-ambiguous-words) |
+| `evaluate_profanity_holdout.py` | Rules on 1,604 public-source texts (Civil Comments, Hindi ParaDetox) | [Profanity holdout](docs/profanity-holdout.md) |
+| `evaluate_profanity_research.py <dataset>` | Exact span and directed/ambient labels on the bilingual research sets in `backend/data/profanity_research/` | [Profanity research](docs/profanity-research.md) |
+| `evaluate_external_hatecheck.py --download` | Profanity coverage on published HateCheck and HateCheckHIn slices | [Benchmark summary](docs/profanity-benchmark.md) |
+| `evaluate_hindi.py` | TF-IDF baseline vs. multilingual model on TRAC-1 and the Hindi/Hinglish threat challenge | [Hindi and Hinglish evaluation](docs/hindi-hinglish-evaluation.md) |
+| `prepare_hindi_development.py --download` | Builds the Hindi development corpus and review queue from TextDetox releases | [Development corpus](docs/profanity-research.md#public-hindi-development-corpus) |
+
+Headline results, with full context in the [benchmark summary](docs/profanity-benchmark.md):
+
+- On the fixed bilingual verification set, exact span-and-label F1 improved from 46.0% to 70.3%, with 0 of 63 negative texts flagged.
+- On the published HateCheck and HateCheckHIn profanity slices, the current rules flagged 311 of 530 texts and 0 of 336 neutral identity statements.
+
+These are counts on specific project and public test sets. The project's own span labels were model-assisted and still need independent human review.
+
+## Configuration
+
+| Variable | Purpose |
+|---|---|
+| `PROFANITY_ASR_PROVIDER` | Speech provider: `auto` (default), `faster_whisper`, or `pocketsphinx` |
+| `PROFANITY_ASR_MODEL_PATH` | Directory of the speech model to load |
+| `PROFANITY_MULTILINGUAL_MODEL_PATH` | Directory of the multilingual classifier (default `.models/multilingual-toxicity-small`) |
+| `PROFANITY_SEMANTIC_MODEL_PATH` | TF-IDF artifact path (default `.models/semantic-harm.joblib`) |
+| `PROFANITY_FLAG_HISTORY_PATH` | SQLite file for flags and reviews (default `instance/flags.sqlite3`) |
+| `PROFANITY_DEMO_TOKEN` | Shared token for the Chrome extension and Meet bot demo endpoint |
+| `NYLAS_API_KEY`, `NYLAS_API_REGION` | Nylas credentials for the Google Meet bot; region is `us` (default) or `eu` |
+| `PORT` | Listening port inside the Docker image (default 5000) |
+
+## Deploy with Docker
+
+The `Dockerfile` installs all runtime dependencies and bakes the Faster-Whisper and multilingual models into the image, so the container needs no downloads at request time. It serves the app with Gunicorn on `$PORT`.
+
+```bash
+docker build -t profanity-demo .
+docker run --rm -p 5000:5000 profanity-demo
+```
+
+Then open http://localhost:5000/. The build downloads about 2 GB of model files.
+
+`railway.json` deploys the same image on [Railway](https://railway.com) and uses `/api/v1/health` as the health check. Text and audio analysis work in a deployment. The flag history, review, and demo-capture endpoints accept only direct localhost connections, so they are unavailable behind Railway's proxy and through Docker's port mapping. Run `python -m backend.app` outside a container for the flag dashboard, Chrome extension, and Meet bot.
 
 ## Tests
 
